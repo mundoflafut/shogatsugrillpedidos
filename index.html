@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shogatsu Grill (provisório)</title>
+<meta name="claude:search" content="Versão provisória funcional do app de pedidos Shogatsu Grill para celular: início, cardápio de hambúrgueres e massas com detalhe e receita, carrinho, dados de entrega e pagamento, e confirmação do pedido, em preto e dourado.">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Playfair+Display:ital,wght@1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#f2b32a;--gold2:#c98a00;--card:#15110b;--line:#3a2c12;--muted:#b6a98f;--bg:#050403;--acc:#b3180f;--acc2:#7d0d08}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:#111;font-family:Inter,sans-serif;color:#fff;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;min-height:100vh;background:var(--bg);color:#fff;position:relative;overflow-x:hidden}
+.scr{display:none;padding-bottom:96px;min-height:100vh}.scr.on{display:block}
+.bar{display:flex;align-items:center;gap:10px;padding:14px;position:sticky;top:0;background:var(--bg);z-index:4}
+.bar b{flex:1;text-align:center;font-family:Cinzel,serif;font-size:18px}.bar i{font-style:normal;color:var(--gold);font-size:24px;cursor:pointer;width:28px;text-align:center}
+.top{display:flex;justify-content:space-between;padding:14px 16px 0;font-size:22px;color:var(--gold)}
+.cb{position:relative;cursor:pointer}.cb u{position:absolute;top:-6px;right:-8px;background:#e0372b;color:#fff;font-size:10px;font-weight:700;border-radius:9px;min-width:16px;height:16px;display:grid;place-items:center;text-decoration:none;padding:0 3px}
+.logo{text-align:center}.logo svg{width:70px;height:46px}
+.logo h1{font-family:Cinzel,serif;font-weight:900;font-size:32px;line-height:1;background:linear-gradient(var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo p{font-size:10px;letter-spacing:.3em;color:var(--gold);margin-top:6px;font-weight:600}
+.hero{position:relative;height:250px;margin-top:10px;overflow:hidden}
+.hero img{position:absolute;object-fit:cover;border-radius:50%}
+.hero .b{left:-30px;top:6px;width:240px;height:240px}.hero .m{right:-50px;bottom:-4px;width:220px;height:210px}
+.hero:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,transparent 45%,var(--bg) 100%)}
+.cfgbtn{cursor:pointer;font-size:20px;color:var(--muted)}.swatch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.swatch span{padding:8px 12px;border-radius:20px;border:1.5px solid var(--line);font-size:12.5px;font-weight:600;cursor:pointer}
+.crow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:13.5px}.crow input[type=color]{width:46px;height:32px;border:0;background:none;padding:0}
+.hero h2{position:absolute;z-index:2;right:14px;top:30px;width:150px;text-align:right;font-family:'Playfair Display',serif;font-style:italic;font-size:26px;line-height:1.05;color:var(--gold);text-shadow:0 2px 8px #000}.hero h2 span{color:#fff}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px;margin-top:6px}
+.cat{background:var(--card);border:1.5px solid var(--gold2);border-radius:16px;padding:8px;position:relative;cursor:pointer}
+.cat img{width:100%;height:96px;object-fit:cover;border-radius:10px}.cat b{display:block;font-size:14px;margin-top:6px}.cat span{font-size:11px;color:var(--muted)}
+.cat i{position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center;font-style:normal;font-weight:800}
+.offer{margin:12px 14px 0;border:1.5px solid var(--gold2);border-radius:16px;background:linear-gradient(90deg,var(--acc),var(--acc2));display:flex;overflow:hidden;position:relative;height:100px;cursor:pointer}
+.offer>div{padding:10px 12px;width:58%;z-index:1}.offer em{font-style:normal;font-size:10px;font-weight:800;background:#fff;color:var(--acc);border-radius:6px;padding:2px 7px}
+.offer b{display:block;font-family:Cinzel,serif;font-size:16px;margin-top:5px}.offer small{font-size:10px;color:#ffd9d2;display:block}.offer strong{font-size:21px;color:var(--gold)}
+.offer img{position:absolute;right:0;top:0;width:48%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.tabs{display:flex;margin:0 14px 10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:4px}
+.tabs span{flex:1;text-align:center;padding:9px 2px;font-size:12.5px!important;border-radius:10px;font-weight:700;font-size:13.5px;color:var(--muted);cursor:pointer}.tabs .on{background:var(--gold);color:#000}
+.it{display:flex;gap:10px;margin:0 14px 10px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px;align-items:center}
+.im{width:92px;height:88px;border-radius:10px;object-fit:cover;flex:none}
+.ph{width:92px;height:88px;border-radius:10px;flex:none;background:radial-gradient(circle,#3a2c12,#15110b);display:grid;place-items:center;font-size:34px}
+.bd{flex:1;min-width:0}.it h4{font-size:14px}.it p{font-size:10.8px;color:var(--muted);margin-top:2px;line-height:1.35}
+.ft{display:flex;align-items:center;margin-top:5px}.pr{color:var(--gold);font-weight:800;font-size:14.5px}
+.q{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.q i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;cursor:pointer;user-select:none}
+.q .m{background:#2a2418;color:var(--muted)}.q .p{background:var(--gold);color:#000}
+.hint{font-size:10px;color:var(--gold);margin-top:3px}
+.fin{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:480px;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;gap:12px;z-index:6}
+.fin.on{display:flex}.fin small{font-size:10.5px;color:var(--muted);display:block}.fin b{color:var(--gold);font-size:19px;font-family:Cinzel,serif}
+.go{margin-left:auto;background:linear-gradient(var(--gold),var(--gold2));color:var(--on,#2a1800);font-weight:800;font-size:14px;border-radius:14px;padding:12px 18px;cursor:pointer;border:0}
+.go.full{width:100%;display:block;text-align:center;margin:8px 0}
+.sh{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:9}.sh.on{display:flex}
+.sheet{background:var(--bg);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:90%;overflow-y:auto;border-top:2px solid var(--gold2);position:relative}
+.sheet img{width:100%;height:230px;object-fit:cover;border-radius:22px 22px 0 0;display:block}
+.sheet .x{position:absolute;right:14px;top:12px;width:32px;height:32px;border-radius:50%;background:#000a;display:grid;place-items:center;cursor:pointer}
+.sb{padding:14px 16px 20px}.sb h3{font-family:Cinzel,serif;font-size:20px}.sb p{font-size:12.5px;color:var(--muted);margin:4px 0 10px;line-height:1.4}
+.st{display:flex;gap:6px;margin-bottom:10px}.st span{flex:1;text-align:center;padding:8px 0;border-radius:10px;border:1.5px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}.st .on{background:var(--gold);border-color:var(--gold);color:#000}
+.sb ul,.sb ol{padding-left:20px;font-size:13px;line-height:1.7}.tag{font-size:10.5px;color:var(--gold);margin-top:6px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 14px 12px}
+.sec h5{font-family:Cinzel,serif;font-size:15px;margin-bottom:10px;color:var(--gold)}
+.fg{margin-bottom:9px}.fg label{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+.fg input,.fg textarea,.fg select{width:100%;background:#000;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:#fff;font:inherit;font-size:14px}
+.two{display:flex;gap:8px}.two .fg{flex:1}
+.opt{display:flex;gap:8px;flex-wrap:wrap}.opt span{flex:1;min-width:44%;text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:11px 6px;font-size:13.5px;color:var(--muted);cursor:pointer}.opt .on{border-color:var(--gold);color:#fff;background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.sum div{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:var(--muted)}.sum .t{color:#fff;font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:18px}.sum .t b{color:var(--gold)}
+.ci{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ci:last-child{border:0}.ci img{width:54px;height:54px;border-radius:10px;object-fit:cover}.ci b{font-size:13.5px}.ci .pr{font-size:13px}
+.ok{text-align:center;padding:40px 20px}.ok .big{font-size:60px}.ok h2{font-family:Cinzel,serif;color:var(--gold);margin:8px 0}
+.warn{margin:10px 14px;font-size:11px;color:var(--gold);border:1px dashed var(--gold2);border-radius:10px;padding:8px 10px;text-align:center}
+.slot{position:relative;width:100%;height:96px;border-radius:10px;overflow:hidden;background:radial-gradient(circle,#3a2c12,#15110b);display:grid;place-items:center;text-align:center;font-size:11px;color:var(--muted);line-height:1.5}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.pick{position:absolute;left:6px;bottom:6px;z-index:2;background:#000b;color:var(--gold);border:1px solid var(--gold2);border-radius:20px;font-size:10.5px;font-weight:700;padding:4px 9px;cursor:pointer}
+.noimg{display:grid;place-items:center;background:radial-gradient(circle,#3a2c12,#15110b);font-size:34px}.cim{width:54px;height:54px;border-radius:10px}
+.ptabs{display:flex;gap:8px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none;position:sticky;top:56px;background:var(--bg);z-index:3}.ptabs span{white-space:nowrap;font-size:12.5px;font-weight:700;padding:8px 13px;border-radius:20px;border:1.5px solid var(--line);color:var(--muted);cursor:pointer}.ptabs .on{background:var(--gold);border-color:var(--gold);color:var(--on,#1a1000)}
+.pb{background:#e0372b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;text-decoration:none}
+.pact{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.pact .go{padding:9px 12px;font-size:12.5px;text-decoration:none;display:inline-block}
+.go.ghost{background:none;border:1.5px solid var(--gold2);color:var(--gold)}a.go.full{display:block;text-align:center;text-decoration:none;margin-top:8px}
+.prow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.prow:last-child{border:0}
+.pin{width:84px;background:#000;border:1px solid var(--line);border-radius:8px;padding:7px 8px;color:#fff;font:inherit;font-size:13px;text-align:right}
+.tg{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:14px;border:1.5px solid #e0372b;color:#e0372b;cursor:pointer;white-space:nowrap}.tg.on{border-color:#6fcf8f;color:#6fcf8f}
+.rm{font-style:normal;color:#e0372b;cursor:pointer;padding:0 6px}
+.tkt{background:#fff;color:#000;border-radius:8px;padding:12px;font:12px/1.35 'Courier New',monospace;white-space:pre-wrap;margin:8px 0 12px;overflow-x:auto}
+.it.off{opacity:.45}.it.off .p{background:#333;color:#777}
+.ok .s{display:flex;gap:12px;font-size:14px;padding:6px 0;color:var(--muted);text-align:left}.ok .s:before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #444;flex:none;margin-top:3px}.ok .s.d{color:#fff}.ok .s.d:before{background:#6fcf8f;border-color:#6fcf8f}.ok .s.n{color:#fff;font-weight:700}.ok .s.n:before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px #f2b32a33}
+#lojabar{display:none;margin:8px 14px;background:#e0372b22;border:1px solid #e0372b;color:#ffb4ab;border-radius:10px;padding:8px 10px;font-size:12.5px;text-align:center}
+</style></head><body><div id="app">
+
+<div class="scr on" id="home">
+<div class="top"><span class="cb" onclick="go('acct')">👤<span id="who" style="font-size:12px;margin-left:6px;vertical-align:middle"></span></span><span class="cfgbtn" onclick="openCfg()">⚙️</span><span class="cb" onclick="go('cart')">🛒<u class="cn">0</u></span></div>
+<div class="logo"><img id="logoimg" style="display:none;height:56px;max-width:160px;object-fit:contain"><svg id="chef" viewBox="0 0 120 80"><g style="fill:var(--gold)" stroke="#0006" stroke-width="2"><path d="M30 52c-14-2-20-14-14-24 5-8 15-9 22-4 3-12 14-18 24-14 5-6 17-6 22 2 8-2 17 4 17 14 0 8-5 13-13 14v14H30z"/></g><rect x="30" y="58" width="60" height="10" rx="3" style="fill:var(--gold2)" stroke="#0006" stroke-width="2"/></svg><h1 id="brand1">SHOGATSU<br>GRILL</h1><p>HAMBÚRGUERES · MASSAS · RISOTTOS</p></div>
+<div class="hero"><img class="b" src="img/baconfries.jpg"><img class="m" src="img/carbonara.jpg"><h2>Sabor que <span>conquista!</span></h2></div>
+<div class="cats"><div class="cat" onclick="menu('b')"><img src="img/t4.jpg"><b>Hambúrgueres</b><span>Artesanais e combos</span><i>›</i></div><div class="cat" onclick="menu('m')"><div class="slot" id="slot"><img id="slotimg" style="display:none"><span id="slotph">📷<br>Toque em “Escolher foto”</span><label class="pick" onclick="event.stopPropagation()">📷 Escolher foto<input type="file" accept="image/*" id="slotfile" hidden></label></div><b>Massas</b><span>Italianas e especiais</span><i>›</i></div></div>
+<div class="cats" style="margin-top:10px;grid-template-columns:1fr"><div class="cat" onclick="menu('r')" style="display:flex;gap:10px;align-items:center"><div class="slot" id="slot2" style="width:120px;height:80px;flex:none"><img id="slotimg2" style="display:none"><span id="slotph2">🍚<br>sem foto</span><label class="pick" onclick="event.stopPropagation()">📷 Foto<input type="file" accept="image/*" id="slotfile2" hidden></label></div><div><b style="margin:0">Risottos</b><span>Cremosos, feitos na hora</span></div><i>›</i></div></div>
+<div class="offer" onclick="menu('b')"><div><em>OFERTA ESPECIAL</em><b>Combo do Chef</b><small>Burger + Batata + Refrigerante</small><strong>R$ 39,90</strong></div><img src="img/baconfries.jpg"></div>
+<div id="lojabar"></div>
+<div class="warn">Versão provisória: os pedidos ficam só neste aparelho (veja no ⚙️ → Painel do restaurante).</div>
+</div>
+
+<div class="scr" id="menu"><div class="bar"><i onclick="go('home')">‹</i><b>Cardápio</b><i class="cb" onclick="go('cart')">🛒<u class="cn">0</u></i></div>
+<div class="tabs"><span data-t="b">🍔 Hambúrgueres</span><span data-t="m">🍝 Massas</span><span data-t="r">🍚 Risottos</span></div><div id="list"></div></div>
+
+<div class="scr" id="acct"><div class="bar"><i onclick="go('home')">‹</i><b>Minha Conta</b><i></i></div><div id="acctbody"></div></div>
+
+<div class="scr" id="cart"><div class="bar"><i onclick="go('menu')">‹</i><b>Seu pedido</b><i></i></div><div id="cartbody"></div></div>
+
+<div class="scr" id="chk"><div class="bar"><i onclick="go('cart')">‹</i><b>Finalizar</b><i></i></div>
+<div class="sec"><h5>Como quer receber?</h5><div class="opt" id="modo"><span class="on" data-v="entrega">🛵 Entrega</span><span data-v="retirada">🏪 Retirada</span></div></div>
+<div class="sec"><h5>Seus dados</h5><div class="fg"><label>Nome *</label><input id="f-nome"></div><div class="fg"><label>WhatsApp *</label><input id="f-tel" inputmode="numeric" placeholder="(22) 99999-9999"></div>
+<div id="end"><div class="two"><div class="fg"><label>CEP</label><input id="f-cep" inputmode="numeric"></div><div class="fg"><label>Bairro *</label><select id="f-bai"></select></div></div><div class="fg"><label>Rua *</label><input id="f-rua"></div><div class="two"><div class="fg" style="max-width:100px"><label>Nº *</label><input id="f-num"></div><div class="fg"><label>Complemento</label><input id="f-comp"></div></div></div>
+<div class="fg"><label>Observações</label><textarea id="f-obs" rows="2"></textarea></div></div>
+<div class="sec"><h5>Pagamento</h5><div class="opt" id="pg"><span class="on" data-v="PIX">📱 PIX</span><span data-v="Crédito">💳 Crédito</span><span data-v="Débito">💳 Débito</span><span data-v="Dinheiro">💵 Dinheiro</span></div><div class="fg" id="trocow" style="display:none;margin-top:10px"><label>Troco para quanto?</label><input id="f-troco" inputmode="numeric"></div></div>
+<div class="sec"><h5>Cupom</h5><div style="display:flex;gap:8px"><input id="f-cup" placeholder="Código do cupom" style="flex:1;background:#000;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:#fff;font:inherit;font-size:14px;text-transform:uppercase"><button class="go" onclick="applyCup()">Aplicar</button></div><div id="cupmsg" style="font-size:12px;margin-top:6px"></div></div>
+<div class="sec sum" id="chksum"></div><div style="padding:0 14px"><button class="go full" onclick="finish()">Confirmar pedido</button></div></div>
+
+<div class="scr" id="pnl"><div class="bar"><i onclick="go('home')">‹</i><b>Painel</b><i></i></div><div class="ptabs" id="ptabs"></div><div id="pnlbody"></div></div>
+<div class="scr" id="done"><div class="ok"><div class="big">✅</div><h2>Pedido recebido!</h2><div class="sec" id="trk" style="text-align:left"></div><div id="dn" style="color:var(--muted);font-size:14px;line-height:1.6"></div><div class="sec sum" id="dsum" style="margin:16px 0;text-align:left"></div><div class="warn">Provisório: este pedido ficou só nesta tela, não foi enviado.</div><button class="go full" onclick="reset()">Novo pedido</button></div></div>
+
+<div class="fin" id="fin"><span class="cb" onclick="go('cart')" style="font-size:24px">🛒<u class="cn">0</u></span><div><small>Total:</small><b class="tt">R$ 0,00</b></div><button class="go" onclick="go('cart')">Ver pedido</button></div>
+<div class="sh" id="sh"><div class="sheet" id="sheet"></div></div>
+</div>
+<script>
+const BRAND='SHOGATSU GRILL'; let TAXA=8.00; /* nome e taxa editáveis aqui */
+const D={
+b:[['X-Burguer Especial','Pão brioche, carne 180g, queijo cheddar, alface, tomate e molho da casa.',29.90,'t1.jpg'],
+['X-Bacon Supremo','Carne 180g, bacon, queijo cheddar, alface, tomate e molho especial.',34.90,'t2.jpg'],
+['X-Egg Cheddar','Carne 180g, ovo, bacon, queijo cheddar e molho da casa.',32.90,'t3.jpg'],
+['Double Burger','Duas carnes, duplo cheddar, bacon, alface e tomate.',42.90,'t4.jpg'],
+['Bacon & Cheddar Fries','Carne 180g, bacon crocante, cheddar derretido e batata frita.',38.90,'baconfries.jpg'],
+['Smash Duplo','Dois smashes 90g, queijo prato, picles e molho smash.',36.90,'smash.jpg']],
+m:[['Espaguete à Carbonara','Espaguete com bacon dourado, ovos, parmesão e pimenta-do-reino.',37.90,'carbonara.jpg'],
+['Penne ao Molho Branco','Penne no molho branco cremoso com parmesão e noz-moscada.',32.90,'branco.jpg'],
+['Fettuccine à Bolonhesa','Fettuccine com molho de carne moída, tomate e manjericão.',35.90,'fettuccine.jpg'],
+['Lasanha à Bolonhesa','Camadas de massa, molho de carne artesanal e queijo gratinado.',34.90,'lasanha.jpg'],
+['Penne ao Pesto','Penne com pesto de manjericão, castanhas, alho e parmesão.',34.90,'pesto.jpg'],
+['Spaghetti ao Pomodoro','Espaguete com molho de tomate maduro, alho, manjericão e parmesão.',29.90,'pomodoro.jpg'],
+["Penne all'Arrabbiata",'Penne no molho de tomate pelado com alho, pimenta calabresa e manjericão.',31.90,'arrabbiata.jpg']],
+r:[['Risoto de Parmesão','Arroz arbóreo cremoso com parmesão e manteiga.',36.90,null],
+['Risoto de Cogumelos','Arroz arbóreo, mix de cogumelos, vinho branco e parmesão.',42.90,null],
+['Risoto de Camarão','Arroz arbóreo cremoso com camarões salteados no alho.',54.90,null],
+['Risoto de Frango','Arroz arbóreo com frango desfiado, açafrão e queijo.',38.90,null],
+['Risoto de Limão Siciliano','Arroz arbóreo cremoso com raspas de limão siciliano e parmesão.',40.90,null]]};
+const REC={
+'Espaguete à Carbonara':[['200 g de espaguete','100 g de bacon ou pancetta','2 ovos inteiros + 1 gema','50 g de parmesão ou pecorino','Pimenta-do-reino e sal'],['Cozinhe o espaguete até ficar al dente.','Doure o bacon em uma frigideira.','Misture os ovos com o queijo e a pimenta.','Desligue o fogo, junte a massa quente e misture os ovos.','Acrescente um pouco da água do cozimento para formar um creme. Sirva imediatamente.']],
+'Penne ao Molho Branco':[['200 g de penne','2 colheres de manteiga','2 colheres de farinha de trigo','400 ml de leite','100 g de parmesão','Sal e noz-moscada'],['Cozinhe o penne al dente.','Derreta a manteiga e misture a farinha.','Acrescente o leite aos poucos, mexendo até engrossar.','Adicione o queijo, sal e noz-moscada.','Misture o molho à massa e sirva quente.']],
+'Fettuccine à Bolonhesa':[['200 g de fettuccine','250 g de carne moída','1/2 cebola picada','2 tomates picados ou 250 g de tomate pelado','1 colher de extrato de tomate','Azeite, sal e manjericão'],['Refogue a cebola no azeite.','Acrescente a carne e doure bem.','Adicione os tomates e o extrato.','Cozinhe em fogo baixo por cerca de 25 minutos.','Cozinhe o fettuccine, misture ao molho e finalize com manjericão.']],
+'Lasanha à Bolonhesa':[['500 g de massa para lasanha','500 g de carne moída','500 g de molho de tomate','300 g de muçarela','50 g de parmesão','1 cebola picada','Sal e azeite'],['Prepare o molho refogando cebola e carne; acrescente o tomate e cozinhe.','Em um refratário, coloque molho, massa e muçarela.','Repita as camadas até terminar os ingredientes.','Finalize com molho, muçarela e parmesão.','Asse a 180 °C por cerca de 30 a 40 minutos.']],
+'Penne ao Pesto':[['200 g de penne','1 xícara de folhas de manjericão','50 g de parmesão','30 g de castanhas ou pinoli','1 dente de alho','80 ml de azeite','Sal a gosto'],['Bata o manjericão, alho, castanhas, parmesão e azeite até formar um molho.','Cozinhe o penne al dente.','Misture o pesto à massa ainda quente.','Ajuste o sal e finalize com parmesão.']],
+"Penne all'Arrabbiata":[['200 g de penne','300 g de tomate pelado','2 dentes de alho','Azeite','Pimenta calabresa','Manjericão e sal'],['Doure o alho no azeite.','Acrescente o tomate e a pimenta.','Cozinhe por 15 minutos.','Misture o penne cozido e finalize com manjericão.']],
+"Penne all'Arrabbiata":[['200 g de penne','300 g de tomate pelado','2 dentes de alho','Azeite','Pimenta calabresa','Manjericão e sal'],['Doure o alho no azeite.','Acrescente o tomate e a pimenta.','Cozinhe por 15 minutos.','Misture o penne cozido e finalize com manjericão.']],
+'Spaghetti ao Pomodoro':[['200 g de espaguete','400 g de tomates maduros ou tomate pelado','2 dentes de alho','2 colheres de azeite','Folhas de manjericão','Sal e parmesão'],['Refogue o alho no azeite.','Acrescente os tomates picados.','Cozinhe por 15 a 20 minutos até formar um molho.','Cozinhe o espaguete al dente.','Misture a massa ao molho e finalize com manjericão e parmesão.']]};
+const IMG=(x,c)=>x[3]?`<img class="${c}" src="img/${x[3]}">`:`<div class="${c} noimg">🍚</div>`;
+const Q={};let tab='b',det=null,dtab='i',modo='entrega',pg='PIX',last='home';
+const $=i=>document.getElementById(i),R=v=>'R$ '+v.toFixed(2).replace('.',',');
+const all=()=>Object.keys(Q).filter(k=>Q[k]>0).map(k=>({k,x:D[k[0]][+k.slice(1)],q:Q[k]}));
+const sub=()=>all().reduce((a,o)=>a+o.q*o.x[2],0),cnt=()=>all().reduce((a,o)=>a+o.q,0);
+function go(s){if(s=='acct')drawAcct();if(s=='chk')prefill();document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==s));window.scrollTo(0,0);if(s=='cart')drawCart();if(s=='chk')drawSum('chksum');upd(s)}
+function upd(s){document.querySelectorAll('.cn').forEach(e=>e.textContent=cnt());document.querySelectorAll('.tt').forEach(e=>e.textContent=R(sub()));
+ $('fin').classList.toggle('on',(s||cur())=='menu'&&cnt()>0)}
+function cur(){return document.querySelector('.scr.on').id}
+function menu(t){tab=t;go('menu');draw()}
+function draw(){document.querySelectorAll('.tabs span').forEach(e=>e.classList.toggle('on',e.dataset.t==tab));const L=$('list');L.innerHTML='';
+D[tab].forEach((x,i)=>{const k=tab+i,d=document.createElement('div');d.className='it'+(x.off?' off':'');
+d.innerHTML=`${IMG(x,'im')}<div class="bd"><h4>${x[0]}</h4><p>${x[1]}</p><div class="ft"><span class="pr">${R(x[2])}</span><span class="q"><i class="m">−</i>${Q[k]||0}<i class="p">+</i></span></div>${REC[x[0]]?'<div class="hint">Toque para ver ingredientes e receita</div>':''}</div>`;
+d.querySelector('.m').onclick=e=>{e.stopPropagation();if(Q[k]>0){Q[k]--;draw()}};d.querySelector('.p').onclick=e=>{e.stopPropagation();if(x.off)return;Q[k]=(Q[k]||0)+1;draw()};
+if(REC[x[0]])d.onclick=()=>{det=[tab,i];dtab='i';sheet()};L.appendChild(d)});upd('menu')}
+function sheet(){const sh=$('sh'),b=$('sheet');if(!det){sh.classList.remove('on');return}
+const x=D[det[0]][det[1]],r=REC[x[0]],k=det[0]+det[1];sh.classList.add('on');
+b.innerHTML=`${x[3]?`<img src="img/${x[3]}">`:'<div class="noimg" style="height:110px;border-radius:22px 22px 0 0;font-size:50px">🍚</div>'}<div class="x" id="cx">✕</div><div class="sb"><h3>${x[0]}</h3><p>${x[1]}</p><div class="st"><span data-d="i" class="${dtab=='i'?'on':''}">Ingredientes</span><span data-d="p" class="${dtab=='p'?'on':''}">Modo de preparo</span></div>${dtab=='i'?'<ul>'+r[0].map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="tag">Rende 2 porções (receita base)</div>':'<ol>'+r[1].map(t=>'<li>'+t+'</li>').join('')+'</ol><div class="tag">Ficha de cozinha (interna).</div>'}<button class="go full" id="ab" style="margin-top:14px">Adicionar · ${R(x[2])}</button></div>`;
+b.querySelector('#cx').onclick=()=>{det=null;sheet()};b.querySelectorAll('.st span').forEach(e=>e.onclick=()=>{dtab=e.dataset.d;sheet()});b.querySelector('#ab').onclick=()=>{if(x.off)return;Q[k]=(Q[k]||0)+1;det=null;sheet();draw()}}
+$('sh').onclick=e=>{if(e.target.id=='sh'){det=null;sheet()}};
+document.querySelectorAll('.tabs span').forEach(e=>e.onclick=()=>{tab=e.dataset.t;draw()});
+function drawCart(){const a=all(),c=$('cartbody');
+if(!a.length){c.innerHTML='<div class="ok"><div class="big">🛒</div><p style="color:var(--muted)">Seu carrinho está vazio.</p><button class="go full" onclick="menu(\'b\')">Ver cardápio</button></div>';return}
+c.innerHTML='<div class="sec">'+a.map(o=>`<div class="ci">${IMG(o.x,'cim')}<div style="flex:1"><b>${o.x[0]}</b><div class="pr">${R(o.x[2]*o.q)}</div></div><span class="q"><i class="m" data-k="${o.k}">−</i>${o.q}<i class="p" data-k="${o.k}">+</i></span></div>`).join('')+'</div><div class="sec sum"><div><span>Subtotal</span><span>'+R(sub())+'</span></div></div><div style="padding:0 14px"><button class="go full" onclick="go(\'chk\')">Continuar · '+R(sub())+'</button><button class="go full" style="background:none;border:1.5px solid var(--gold2);color:var(--gold)" onclick="menu(tab)">Adicionar mais itens</button></div>';
+c.querySelectorAll('.m').forEach(e=>e.onclick=()=>{Q[e.dataset.k]--;drawCart();upd('cart')});c.querySelectorAll('.p').forEach(e=>e.onclick=()=>{Q[e.dataset.k]++;drawCart();upd('cart')})}
+let BAIRROS={'Centro':5,'Costazul':8,'Jardim Primavera':10,'Outro bairro (até 6 km)':12},MIN=25;
+$('f-bai').innerHTML='<option value="">Escolha…</option>'+Object.keys(BAIRROS).map(b=>`<option>${b} · ${R(BAIRROS[b])}</option>`).join('');
+$('f-bai').onchange=()=>drawSum('chksum');
+const baiNome=()=>$('f-bai').value.split(' · ')[0];
+const fee=()=>modo!='entrega'?0:(BAIRROS[baiNome()]!=null?BAIRROS[baiNome()]:TAXA);
+function drawSum(id){$(id).innerHTML=`<div><span>Subtotal</span><span>${R(sub())}</span></div><div><span>${modo=='entrega'?'Taxa de entrega'+(baiNome()?' ('+baiNome()+')':''):'Retirada'}</span><span>${R(fee())}</span></div><div class="t"><span>Total</span><b>${R(sub()+fee())}</b></div>`}
+function bind(id,cb){$(id).querySelectorAll('span').forEach(e=>e.onclick=()=>{$(id).querySelectorAll('span').forEach(x=>x.classList.toggle('on',x==e));cb(e.dataset.v)})}
+bind('modo',v=>{modo=v;$('end').style.display=v=='entrega'?'block':'none';drawSum('chksum')});
+bind('pg',v=>{pg=v;$('trocow').style.display=v=='Dinheiro'?'block':'none'});
+function finish(){const g=i=>$(i).value.trim();
+if(!g('f-nome')||!g('f-tel')||(modo=='entrega'&&(!g('f-rua')||!g('f-num')||!g('f-bai')))){alert('Preencha nome, WhatsApp e endereço (inclua o bairro).');return}
+if(sub()<MIN){alert('Pedido mínimo: '+R(MIN));return}
+const n=1000+Math.floor(Math.random()*900);
+$('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${g('f-nome')} · ${modo=='entrega'?'Entrega em '+g('f-rua')+', '+g('f-num')+' - '+g('f-bai'):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&g('f-troco')?' (troco para R$ '+g('f-troco')+')':''}<br><br>`+all().map(o=>o.q+'x '+o.x[0]).join('<br>');
+drawSum('dsum');saveOrder(n,sub()+fee());go('done')}
+function reset(){for(const k in Q)delete Q[k];go('home')}
+/* ---- conta do cliente (protótipo: dados só neste aparelho; no app real a senha fica protegida no servidor) ---- */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let U=LS.get('grill_users',{}),SES=LS.get('grill_sess',null),regMode=false;
+const dig=v=>v.replace(/\D/g,'');
+function me(){return SES&&U[SES]}
+function setWho(){$('who').textContent=me()?me().nome.split(' ')[0]:''}
+function drawAcct(){const b=$('acctbody'),u=me();setWho();
+if(u){b.innerHTML=`<div class="sec"><h5>Olá, ${u.nome}!</h5><div style="font-size:13px;color:var(--muted)">WhatsApp ${u.tel}</div><div style="margin-top:10px;font-size:14px">⭐ Pontos de fidelidade: <b style="color:var(--gold)">${u.pontos||0}</b> <span style="color:var(--muted);font-size:12px">(1 ponto por R$ 1; 300 pontos = prêmio)</span></div></div>
+<div class="sec"><h5>Meus pedidos</h5>${(u.pedidos||[]).length?u.pedidos.slice().reverse().map(p=>`<div class="ci"><div style="flex:1"><b>#${p.n}</b> · ${p.data}<div style="font-size:12px;color:var(--muted)">${p.itens}</div></div><span class="pr">${R(p.total)}</span></div>`).join(''):'<div style="color:var(--muted);font-size:13px">Você ainda não fez pedidos.</div>'}</div>
+<div style="padding:0 14px"><button class="go full" onclick="menu('b')">Fazer um pedido</button><button class="go full" style="background:none;border:1.5px solid var(--gold2);color:var(--gold)" onclick="logout()">Sair</button></div>`;return}
+b.innerHTML=`<div class="sec"><h5>${regMode?'Criar minha conta':'Já tenho conta'}</h5>
+${regMode?'<div class="fg"><label>Nome</label><input id="a-nome"></div>':''}
+<div class="fg"><label>WhatsApp</label><input id="a-tel" inputmode="numeric" placeholder="(22) 99999-9999"></div>
+<div class="fg"><label>Senha (4 dígitos)</label><input id="a-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+${regMode?'<div class="fg"><label>Confirme a senha</label><input id="a-pin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>':''}
+<div id="a-msg" style="color:#ff8a7a;font-size:12.5px;min-height:18px"></div>
+<button class="go full" onclick="${regMode?'register()':'login()'}">${regMode?'Criar conta':'Entrar'}</button>
+<div style="text-align:center;font-size:13px;color:var(--gold);cursor:pointer;margin-top:6px" onclick="regMode=!regMode;drawAcct()">${regMode?'Já tenho conta':'Criar minha conta'}</div>
+${regMode?'':'<div style="text-align:center;font-size:12px;color:var(--muted);margin-top:8px">Esqueci minha senha: a loja redefine pelo WhatsApp.</div>'}</div>
+<div class="warn">Entrar é opcional: dá para pedir sem conta. Com conta, seus dados e pedidos ficam salvos.</div>`}
+function msg(t){$('a-msg').textContent=t}
+function register(){const n=$('a-nome').value.trim(),t=dig($('a-tel').value),p=$('a-pin').value;
+if(!n||t.length<10)return msg('Informe nome e WhatsApp com DDD.');if(!/^\d{4}$/.test(p))return msg('A senha precisa ter 4 números.');if(p!=$('a-pin2').value)return msg('As senhas não conferem.');if(U[t])return msg('Esse WhatsApp já tem conta. Use "Já tenho conta".');
+U[t]={nome:n,tel:t,pin:p,pontos:0,pedidos:[]};LS.set('grill_users',U);SES=t;LS.set('grill_sess',t);drawAcct()}
+function login(){const t=dig($('a-tel').value),p=$('a-pin').value,u=U[t];if(!u||u.pin!==p)return msg('WhatsApp ou senha incorretos.');SES=t;LS.set('grill_sess',t);drawAcct()}
+function logout(){SES=null;LS.set('grill_sess',null);drawAcct()}
+function prefill(){const u=me();if(u){if(!$('f-nome').value)$('f-nome').value=u.nome;if(!$('f-tel').value)$('f-tel').value=u.tel;if(u.end&&!$('f-rua').value){$('f-rua').value=u.end.rua||'';$('f-num').value=u.end.num||'';if(u.end.bai)$('f-bai').value=u.end.bai}}}
+function saveOrder(n,total){const u=me();if(!u)return;u.pedidos=(u.pedidos||[]);u.pedidos.push({n,total,data:new Date().toLocaleDateString('pt-BR'),itens:all().map(o=>o.q+'x '+o.x[0]).join(', ')});u.pontos=(u.pontos||0)+Math.floor(total);if(modo=='entrega')u.end={rua:$('f-rua').value,num:$('f-num').value,bai:$('f-bai').value};LS.set('grill_users',U)}
+setWho();
+
+const PRESETS={'Dourado':{gold:'#f2b32a',gold2:'#c98a00',bg:'#050403',card:'#15110b',acc:'#b3180f'},
+'Brasa':{gold:'#ff6a1a',gold2:'#c2410c',bg:'#12100e',card:'#211a16',acc:'#9a1b0e'},
+'Verde':{gold:'#16c060',gold2:'#0b8a42',bg:'#030604',card:'#0e1511',acc:'#0b6b36'},
+'Vinho':{gold:'#e6b8a2',gold2:'#b5654a',bg:'#0b0506',card:'#1a0f11',acc:'#7a1230'}};
+let TH=Object.assign({},PRESETS['Dourado'],{nome:BRAND,logo:''});
+try{Object.assign(TH,JSON.parse(localStorage.getItem('grill_theme')||'{}'))}catch(e){}
+function lum(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return(.299*r+.587*g+.114*b)/255}
+function applyTheme(){const r=document.documentElement.style;r.setProperty('--gold',TH.gold);r.setProperty('--gold2',TH.gold2);r.setProperty('--bg',TH.bg);r.setProperty('--card',TH.card);r.setProperty('--acc',TH.acc);r.setProperty('--acc2',TH.acc);
+r.setProperty('--line','color-mix(in srgb,'+TH.gold+' 22%,'+TH.bg+')');r.setProperty('--on',lum(TH.gold)>.55?'#1a1000':'#fff');
+document.querySelectorAll('#brand1').forEach(e=>e.innerHTML=TH.nome.replace(' ','<br>'));
+const li=$('logoimg'),ch=$('chef');if(TH.logo){li.src=TH.logo;li.style.display='inline-block';ch.style.display='none'}else{li.style.display='none';ch.style.display='inline-block'}
+document.title=TH.nome}
+function saveTheme(){try{localStorage.setItem('grill_theme',JSON.stringify(TH))}catch(e){}applyTheme()}
+function openCfg(){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');
+b.innerHTML=`<div class="sb"><h3>Personalizar o app</h3><p>Nome, logo e cores. Fica salvo neste aparelho.</p>
+<div class="fg"><label>Nome da loja</label><input id="c-nome" value="${TH.nome}"></div>
+<div class="fg"><label>Logo (opcional)</label><input type="file" accept="image/*" id="c-logo"></div>
+<div class="swatch">${Object.keys(PRESETS).map(k=>`<span data-p="${k}" style="color:${PRESETS[k].gold};border-color:${PRESETS[k].gold}">${k}</span>`).join('')}</div>
+<div class="crow"><span>Cor de destaque</span><input type="color" id="c-gold" value="${TH.gold}"></div>
+<div class="crow"><span>Cor de fundo</span><input type="color" id="c-bg" value="${TH.bg}"></div>
+<div class="crow"><span>Cor dos cartões</span><input type="color" id="c-card" value="${TH.card}"></div>
+<div class="crow"><span>Cor da oferta</span><input type="color" id="c-acc" value="${TH.acc}"></div>
+<button class="go full" id="c-ok" style="margin-top:12px">Pronto</button><div class="tag" style="text-align:center;cursor:pointer" id="c-reset">Voltar ao padrão</div></div>`;
+b.querySelector('#c-nome').oninput=e=>{TH.nome=e.target.value||BRAND;saveTheme()};
+[['gold','c-gold'],['bg','c-bg'],['card','c-card'],['acc','c-acc']].forEach(([k,i])=>b.querySelector('#'+i).oninput=e=>{TH[k]=e.target.value;if(k=='gold'){TH.gold2=e.target.value}saveTheme()});
+b.querySelectorAll('.swatch span').forEach(e=>e.onclick=()=>{Object.assign(TH,PRESETS[e.dataset.p]);saveTheme();openCfg()});
+b.querySelector('#c-logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),m=Math.min(1,400/Math.max(i.width,i.height));c.width=i.width*m;c.height=i.height*m;c.getContext('2d').drawImage(i,0,0,c.width,c.height);TH.logo=c.toDataURL('image/png');saveTheme()};i.src=r.result};r.readAsDataURL(f)};
+b.querySelector('#c-ok').onclick=()=>$('sh').classList.remove('on');
+b.querySelector('#c-reset').onclick=()=>{TH=Object.assign({},PRESETS['Dourado'],{nome:BRAND,logo:''});saveTheme();openCfg()}}
+applyTheme();
+
+
+function picker(sid,fid,iid,pid,key){const im=$(iid),ph=$(pid);function show(u){im.src=u;im.style.display='block';ph.style.display='none'}
+try{const u=localStorage.getItem(key);if(u)show(u)}catch(e){}
+$(fid).onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),m=Math.min(1,700/Math.max(i.width,i.height));c.width=i.width*m;c.height=i.height*m;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.85);show(u);try{localStorage.setItem(key,u)}catch(e){}};i.src=r.result};r.readAsDataURL(f)}}
+picker('slot','slotfile','slotimg','slotph','grill_massas_img');picker('slot2','slotfile2','slotimg2','slotph2','grill_risotos_img');
+
+/* ================= PAINEL DO RESTAURANTE (protótipo no mesmo aparelho) ================= */
+let CFG=LS.get('grill_cfg',{});
+CFG=Object.assign({aberto:true,horario:'18:00 às 23:30',min:25,taxa:8,pin:'1234',tempo:'40 a 55 min',
+ bairros:{'Centro':5,'Costazul':8,'Jardim Primavera':10,'Outro bairro (até 6 km)':12},
+ cupons:[{cod:'GRILL10',tipo:'%',val:10},{cod:'FRETE5',tipo:'R$',val:5}],
+ msgs:{novo:'Olá {nome}! Recebemos seu pedido #{n} no {loja}. Já vamos confirmar.',aceito:'{nome}, seu pedido #{n} foi aceito e já está na fila da cozinha.',preparo:'{nome}, seu pedido #{n} está sendo preparado.',pronto:'{nome}, seu pedido #{n} está pronto!',saiu:'{nome}, seu pedido #{n} saiu para entrega. Chega em breve!',entregue:'{nome}, pedido #{n} entregue. Obrigado e bom apetite!',cancelado:'{nome}, infelizmente precisamos cancelar o pedido #{n}. Fale com a gente por aqui.'},
+ imp:{nome:'Cozinha',largura:'80mm',vias:1,auto:true},itens:{}},CFG);
+if(!CFG.msgs.entregue)CFG.msgs.entregue='Pedido entregue. Obrigado!';
+const saveCfg=()=>LS.set('grill_cfg',CFG);
+const ORD=()=>LS.get('grill_orders',[]);
+const ST={novo:['Novo','#e0372b'],aceito:['Aceito','#f2b32a'],preparo:['Em preparo','#f2b32a'],pronto:['Pronto','#6fcf8f'],saiu:['Saiu p/ entrega','#6fb3ff'],entregue:['Entregue','#6fcf8f'],retirado:['Retirado','#6fcf8f'],cancelado:['Cancelado','#888']};
+const NEXT=(o)=>({novo:'aceito',aceito:'preparo',preparo:'pronto',pronto:o.modo=='entrega'?'saiu':'retirado',saiu:'entregue'})[o.status];
+const NEXTL={aceito:'Aceitar',preparo:'Iniciar preparo',pronto:'Marcar pronto',saiu:'Saiu p/ entrega',entregue:'Entregue',retirado:'Cliente retirou'};
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function applyCfg(){BAIRROS=CFG.bairros;MIN=CFG.min;TAXA=CFG.taxa;fillBai();
+ ['b','m','r'].forEach(t=>D[t].forEach(x=>{const o=CFG.itens[x[0]];if(o){if(o.preco>0)x[2]=o.preco;x.off=o.disp===false}else x.off=false}));
+ const lb=$('lojabar');if(lb){lb.style.display=CFG.aberto?'none':'block';lb.textContent='Loja fechada no momento. Horário: '+CFG.horario}}
+function fillBai(){const s=$('f-bai'),v=s.value;s.innerHTML='<option value="">Escolha…</option>'+Object.keys(BAIRROS).map(b=>`<option>${b} · ${R(BAIRROS[b])}</option>`).join('');s.value=v}
+/* ---- cupom ---- */
+let CUP=null;
+function disc(){if(!CUP)return 0;const s=sub();return Math.min(s,CUP.tipo=='%'?Math.round(s*CUP.val)/100:CUP.val)}
+function applyCup(){const c=($('f-cup').value||'').trim().toUpperCase(),m=$('cupmsg');const f=CFG.cupons.find(x=>x.cod.toUpperCase()==c);
+ if(!c){CUP=null;m.textContent='';drawSum('chksum');return}
+ if(!f){CUP=null;m.style.color='#e0372b';m.textContent='Cupom inválido.'}else{CUP=f;m.style.color='#6fcf8f';m.textContent='Cupom aplicado: '+f.cod+' ('+(f.tipo=='%'?f.val+'%':R(f.val))+' de desconto)'}drawSum('chksum')}
+function drawSum(id){$(id).innerHTML=`<div><span>Subtotal</span><span>${R(sub())}</span></div>${CUP?`<div><span>Cupom ${esc(CUP.cod)}</span><span>− ${R(disc())}</span></div>`:''}<div><span>${modo=='entrega'?'Taxa de entrega'+(baiNome()?' ('+baiNome()+')':''):'Retirada'}</span><span>${R(fee())}</span></div><div class="t"><span>Total</span><b>${R(sub()-disc()+fee())}</b></div>`}
+/* ---- pedido ---- */
+let LASTN=null;
+function finish(){const g=i=>$(i).value.trim();
+ if(!CFG.aberto){alert('A loja está fechada no momento. Horário: '+CFG.horario);return}
+ if(!g('f-nome')||!g('f-tel')||(modo=='entrega'&&(!g('f-rua')||!g('f-num')||!g('f-bai')))){alert('Preencha nome, WhatsApp e endereço (inclua o bairro).');return}
+ if(sub()<MIN){alert('Pedido mínimo: '+R(MIN));return}
+ const n=1000+ORD().length+1+Math.floor(Math.random()*5),total=sub()-disc()+fee();
+ const o={n,t:Date.now(),nome:g('f-nome'),tel:dig(g('f-tel')),modo,rua:g('f-rua'),num:g('f-num'),comp:g('f-comp'),bairro:baiNome(),pg,troco:g('f-troco'),obs:g('f-obs'),
+  itens:all().map(x=>({nome:x.x[0],q:x.q,preco:x.x[2]})),sub:sub(),fee:fee(),desc:disc(),cup:CUP?CUP.cod:'',total,status:'novo',hist:[['novo',Date.now()]]};
+ const L=ORD();L.push(o);LS.set('grill_orders',L);LASTN=n;
+ $('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${esc(o.nome)} · ${modo=='entrega'?'Entrega em '+esc(o.rua)+', '+esc(o.num)+' - '+esc(o.bairro):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&o.troco?' (troco para R$ '+esc(o.troco)+')':''}<br><br>`+all().map(x=>x.q+'x '+x.x[0]).join('<br>');
+ drawSum('dsum');saveOrder(n,total);go('done');trk();CUP=null;$('f-cup').value='';$('cupmsg').textContent=''}
+function trk(){const el=$('trk');if(!el||LASTN==null)return;const o=ORD().find(x=>x.n==LASTN);if(!o)return;
+ const steps=o.modo=='entrega'?['novo','aceito','preparo','pronto','saiu','entregue']:['novo','aceito','preparo','pronto','retirado'];
+ const i=steps.indexOf(o.status);
+ el.innerHTML='<h5>Acompanhe seu pedido</h5>'+(o.status=='cancelado'?'<div style="color:#e0372b;font-weight:700">Pedido cancelado pela loja.</div>':steps.map((s,k)=>`<div class="s ${k<i?'d':k==i?'n':''}">${ST[s][0]}</div>`).join(''))}
+setInterval(()=>{if(cur()=='done')trk();if(cur()=='pnl'&&PT=='ped'&&!$('sh').classList.contains('on'))pnlDraw()},2500);
+/* ---- painel ---- */
+let PT='ped',PF='at';
+const PTABS=[['ped','🧾 Pedidos'],['car','🍽️ Cardápio'],['ent','🛵 Entrega'],['mkt','📣 Marketing'],['imp','🖨 Impressão'],['msg','💬 Mensagens'],['loj','🏪 Loja']];
+function openPnl(){go('pnl');pnlDraw()}
+function pnlDraw(){const b=$('pnlbody');$('ptabs').innerHTML=PTABS.map(([k,l])=>`<span data-t="${k}" class="${k==PT?'on':''}">${l}${k=='ped'&&ORD().some(o=>o.status=='novo')?' <u class="pb">'+ORD().filter(o=>o.status=='novo').length+'</u>':''}</span>`).join('');
+ const sy=window.scrollY;b.innerHTML=({ped:pPed,car:pCar,ent:pEnt,mkt:pMkt,imp:pImp,msg:pMsg,loj:pLoj})[PT]();window.scrollTo(0,sy)}
+function ticket(o){const L=[];const ln=(a,b)=>b==null?a:(a+' '.repeat(Math.max(1,32-a.length-String(b).length))+b);
+ L.push('='.repeat(32),(TH.nome).toUpperCase(),'='.repeat(32),'PEDIDO #'+o.n,new Date(o.t).toLocaleString('pt-BR'),o.modo=='entrega'?'ENTREGA':'RETIRADA','-'.repeat(32));
+ o.itens.forEach(i=>{L.push(ln(i.q+'x '+i.nome,R(i.q*i.preco)))});L.push('-'.repeat(32),ln('Subtotal',R(o.sub)));if(o.desc)L.push(ln('Cupom '+o.cup,'-'+R(o.desc)));if(o.modo=='entrega')L.push(ln('Entrega',R(o.fee)));L.push(ln('TOTAL',R(o.total)),'-'.repeat(32),'Cliente: '+o.nome,'Tel: '+o.tel);
+ if(o.modo=='entrega')L.push('End: '+o.rua+', '+o.num+(o.comp?' ('+o.comp+')':''),'Bairro: '+o.bairro);L.push('Pgto: '+o.pg+(o.pg=='Dinheiro'&&o.troco?' (troco p/ '+o.troco+')':''));if(o.obs)L.push('OBS: '+o.obs);L.push('='.repeat(32));return L.join('\n')}
+function msgFor(o,s){return(CFG.msgs[s]||'').replace(/\{nome\}/g,o.nome.split(' ')[0]).replace(/\{n\}/g,o.n).replace(/\{loja\}/g,TH.nome)}
+function pPed(){const all_=ORD().slice().reverse(),L=PF=='at'?all_.filter(o=>!['entregue','retirado','cancelado'].includes(o.status)):all_;
+ const hoje=all_.filter(o=>new Date(o.t).toDateString()==new Date().toDateString()&&o.status!='cancelado');
+ return`<div class="sec sum"><div><span>Pedidos hoje</span><span>${hoje.length}</span></div><div><span>Faturamento hoje</span><span>${R(hoje.reduce((a,o)=>a+o.total,0))}</span></div></div>
+ <div class="opt" style="margin:0 14px 10px" id="pf"><span data-f="at" class="${PF=='at'?'on':''}">Em andamento</span><span data-f="td" class="${PF=='td'?'on':''}">Todos</span></div>
+ ${L.length?L.map(o=>{const nx=NEXT(o),[lb,cl]=ST[o.status];return`<div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><b>#${o.n} · ${esc(o.nome)}</b><span style="color:${cl};font-weight:700;font-size:12px">${lb}</span></div>
+ <div style="font-size:12px;color:var(--muted);margin:4px 0">${new Date(o.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${o.modo=='entrega'?'🛵 '+esc(o.bairro):'🏪 Retirada'} · ${o.pg} · <b style="color:var(--gold)">${R(o.total)}</b></div>
+ <div style="font-size:13px;line-height:1.5">${o.itens.map(i=>i.q+'x '+esc(i.nome)).join('<br>')}</div>${o.obs?`<div style="font-size:12px;color:var(--gold);margin-top:4px">Obs: ${esc(o.obs)}</div>`:''}
+ <div class="pact">${nx?`<button class="go" data-a="nx" data-n="${o.n}">${NEXTL[nx]}</button>`:''}${['entregue','retirado','cancelado'].includes(o.status)?'':`<button class="go ghost" data-a="cx" data-n="${o.n}">Cancelar</button>`}<button class="go ghost" data-a="tk" data-n="${o.n}">🖨 Imprimir</button><a class="go ghost" target="_blank" rel="noopener" href="https://wa.me/55${o.tel}?text=${encodeURIComponent(msgFor(o,o.status))}">💬 Avisar</a></div></div>`}).join(''):'<div class="ok" style="padding:30px 14px"><div class="big">🧾</div><p style="color:var(--muted)">Nenhum pedido aqui. Faça um pedido de teste no app do cliente.</p></div>'}`}
+function pCar(){const names={b:'🍔 Hambúrgueres',m:'🍝 Massas',r:'🍚 Risottos'};
+ return Object.keys(names).map(t=>`<div class="sec"><h5>${names[t]}</h5>${D[t].map(x=>`<div class="prow"><div style="flex:1;min-width:0;font-size:13px">${esc(x[0])}</div><input class="pin" type="number" step="0.5" value="${x[2]}" data-a="pr" data-nm="${esc(x[0])}"><span class="tg ${x.off?'':'on'}" data-a="dp" data-nm="${esc(x[0])}">${x.off?'Esgotado':'Disponível'}</span></div>`).join('')}</div>`).join('')+'<div class="warn">Alterações valem na hora no app do cliente deste aparelho.</div>'}
+function pEnt(){return`<div class="sec"><h5>Taxa por bairro</h5>${Object.keys(CFG.bairros).map(b=>`<div class="prow"><input class="pin" style="flex:1;text-align:left" value="${esc(b)}" data-a="bn" data-o="${esc(b)}"><input class="pin" type="number" step="0.5" value="${CFG.bairros[b]}" data-a="bv" data-o="${esc(b)}"><i class="rm" data-a="bd" data-o="${esc(b)}">✕</i></div>`).join('')}<button class="go ghost full" data-a="ba">+ Adicionar bairro</button></div>
+ <div class="sec"><h5>Regras</h5><div class="fg"><label>Pedido mínimo (R$)</label><input type="number" id="e-min" value="${CFG.min}"></div><div class="fg"><label>Taxa padrão, bairro não listado (R$)</label><input type="number" id="e-taxa" value="${CFG.taxa}"></div><div class="fg"><label>Tempo estimado</label><input id="e-tempo" value="${esc(CFG.tempo)}"></div><button class="go full" data-a="es">Salvar entrega</button></div>
+ <div class="warn">No app real a área também pode ser por CEP ou distância (já existe no app atual).</div>`}
+function pMkt(){return`<div class="sec"><h5>Cupons</h5>${CFG.cupons.map((c,i)=>`<div class="prow"><b style="flex:1">${esc(c.cod)}</b><span style="color:var(--gold)">${c.tipo=='%'?c.val+'%':R(c.val)}</span><i class="rm" data-a="cd" data-i="${i}">✕</i></div>`).join('')||'<p style="color:var(--muted);font-size:13px">Sem cupons.</p>'}
+ <div class="two" style="margin-top:10px"><div class="fg"><label>Código</label><input id="k-cod"></div><div class="fg" style="max-width:80px"><label>Tipo</label><select id="k-tipo" class="pin" style="width:100%;text-align:left"><option>%</option><option>R$</option></select></div><div class="fg" style="max-width:80px"><label>Valor</label><input id="k-val" type="number"></div></div><button class="go full" data-a="ca">Criar cupom</button></div>
+ <div class="sec"><h5>Divulgação</h5><div class="fg"><label>Texto da campanha</label><textarea id="k-txt" rows="3">🔥 ${esc(TH.nome)}: hambúrguer, massas e risotos! Use o cupom GRILL10 e ganhe 10% de desconto no primeiro pedido.</textarea></div><button class="go full" data-a="kc">Copiar texto</button><a class="go ghost full" target="_blank" rel="noopener" id="k-wa" href="#" data-a="kw">Abrir no WhatsApp</a></div>
+ <div class="warn">No app real: push, SMS, fidelidade e anúncios no cardápio (já existem no app atual).</div>`}
+function pImp(){const i=CFG.imp;return`<div class="sec"><h5>Impressora da cozinha</h5><div class="fg"><label>Nome da impressora</label><input id="i-nome" value="${esc(i.nome)}"></div><div class="fg"><label>Largura do papel</label><div class="opt" id="i-l"><span data-v="58mm" class="${i.largura=='58mm'?'on':''}">58 mm</span><span data-v="80mm" class="${i.largura=='80mm'?'on':''}">80 mm</span></div></div><div class="fg"><label>Vias por pedido</label><input id="i-vias" type="number" min="1" value="${i.vias}"></div>
+ <div class="prow"><span style="flex:1">Imprimir automaticamente ao chegar pedido</span><span class="tg ${i.auto?'on':''}" data-a="ia">${i.auto?'Ligado':'Desligado'}</span></div><button class="go full" data-a="is">Salvar impressão</button><button class="go ghost full" data-a="it">Ver ticket de teste</button></div>
+ <div class="warn">Aqui mostra só o ticket. A impressão automática na impressora térmica é feita pelo agente de impressão do sistema real.</div>`}
+function pMsg(){const lb={novo:'Pedido recebido',aceito:'Aceito',preparo:'Em preparo',pronto:'Pronto',saiu:'Saiu para entrega',entregue:'Entregue',cancelado:'Cancelado'};
+ return`<div class="sec"><h5>Mensagens automáticas</h5><p style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Use {nome}, {n} e {loja}. O botão 💬 Avisar do pedido abre o WhatsApp com a mensagem pronta.</p>${Object.keys(lb).map(k=>`<div class="fg"><label>${lb[k]}</label><textarea rows="2" data-a="mg" data-k="${k}">${esc(CFG.msgs[k])}</textarea></div>`).join('')}<button class="go full" data-a="ms">Salvar mensagens</button></div>`}
+function pLoj(){return`<div class="sec"><h5>Loja</h5><div class="prow"><span style="flex:1">Loja aberta para pedidos</span><span class="tg ${CFG.aberto?'on':''}" data-a="lo">${CFG.aberto?'Aberta':'Fechada'}</span></div><div class="fg" style="margin-top:10px"><label>Horário (texto mostrado ao cliente)</label><input id="l-h" value="${esc(CFG.horario)}"></div><div class="fg"><label>PIN do painel</label><input id="l-pin" value="${esc(CFG.pin)}" maxlength="6"></div><button class="go full" data-a="ls">Salvar loja</button></div>
+ <div class="sec"><h5>Dados de teste</h5><button class="go ghost full" data-a="lc">Apagar pedidos de teste</button></div>`}
+function showTicket(t){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');b.innerHTML=`<div class="sb"><h3>Ticket da cozinha</h3><pre class="tkt">${esc(t)}</pre><button class="go full" id="tk-cp">Copiar</button><button class="go ghost full" id="tk-x">Fechar</button><div class="tag" style="text-align:center">No sistema real sai direto na impressora.</div></div>`;
+ b.querySelector('#tk-x').onclick=()=>sh.classList.remove('on');b.querySelector('#tk-cp').onclick=()=>{try{navigator.clipboard.writeText(t)}catch(e){}b.querySelector('#tk-cp').textContent='Copiado ✓'}}
+function setSt(n,s){const L=ORD(),o=L.find(x=>x.n==n);if(!o)return;o.status=s;o.hist.push([s,Date.now()]);LS.set('grill_orders',L);pnlDraw()}
+$('pnl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.target.closest('#ptabs span'),f=e.target.closest('#pf span');
+ if(t){PT=t.dataset.t;pnlDraw();return}if(f){PF=f.dataset.f;pnlDraw();return}if(!a)return;const A=a.dataset.a,n=+a.dataset.n;
+ if(A=='nx'){const o=ORD().find(x=>x.n==n);setSt(n,NEXT(o))}
+ else if(A=='cx')setSt(n,'cancelado');
+ else if(A=='tk')showTicket(ticket(ORD().find(x=>x.n==n)));
+ else if(A=='dp'){const nm=a.dataset.nm,o=CFG.itens[nm]||{};o.disp=o.disp===false;CFG.itens[nm]=o;saveCfg();applyCfg();pnlDraw()}
+ else if(A=='bd'){delete CFG.bairros[a.dataset.o];saveCfg();applyCfg();pnlDraw()}
+ else if(A=='ba'){let k='Novo bairro',i=1;while(CFG.bairros[k])k='Novo bairro '+(++i);CFG.bairros[k]=8;saveCfg();applyCfg();pnlDraw()}
+ else if(A=='es'){CFG.min=+$('e-min').value||0;CFG.taxa=+$('e-taxa').value||0;CFG.tempo=$('e-tempo').value;saveCfg();applyCfg();a.textContent='Salvo ✓'}
+ else if(A=='cd'){CFG.cupons.splice(+a.dataset.i,1);saveCfg();pnlDraw()}
+ else if(A=='ca'){const c=$('k-cod').value.trim().toUpperCase(),v=+$('k-val').value;if(!c||!v)return;CFG.cupons.push({cod:c,tipo:$('k-tipo').value,val:v});saveCfg();pnlDraw()}
+ else if(A=='kc'){try{navigator.clipboard.writeText($('k-txt').value)}catch(x){}a.textContent='Copiado ✓'}
+ else if(A=='kw'){a.href='https://wa.me/?text='+encodeURIComponent($('k-txt').value)}
+ else if(A=='ia'){CFG.imp.auto=!CFG.imp.auto;saveCfg();pnlDraw()}
+ else if(A=='is'){CFG.imp.nome=$('i-nome').value;CFG.imp.vias=+$('i-vias').value||1;saveCfg();a.textContent='Salvo ✓'}
+ else if(A=='it')showTicket(ticket({n:0,t:Date.now(),modo:'entrega',itens:[{nome:'Teste de impressão',q:1,preco:0}],sub:0,fee:0,desc:0,cup:'',total:0,nome:'Teste',tel:'0000000000',rua:'Rua Teste',num:'1',comp:'',bairro:'Centro',pg:'PIX',obs:'',status:'novo'}))
+ else if(A=='ms'){document.querySelectorAll('[data-a=mg]').forEach(t=>CFG.msgs[t.dataset.k]=t.value);saveCfg();a.textContent='Salvo ✓'}
+ else if(A=='lo'){CFG.aberto=!CFG.aberto;saveCfg();applyCfg();pnlDraw()}
+ else if(A=='ls'){CFG.horario=$('l-h').value;CFG.pin=$('l-pin').value||'1234';saveCfg();applyCfg();a.textContent='Salvo ✓'}
+ else if(A=='lc'){LS.set('grill_orders',[]);pnlDraw()}});
+$('pnl').addEventListener('change',e=>{const a=e.target.dataset;if(a.a=='pr'){const o=CFG.itens[a.nm]||{};o.preco=+e.target.value;CFG.itens[a.nm]=o;saveCfg();applyCfg()}
+ else if(a.a=='bv'){CFG.bairros[a.o]=+e.target.value;saveCfg();applyCfg()}
+ else if(a.a=='bn'){const v=e.target.value.trim();if(v&&v!=a.o&&!CFG.bairros[v]){const n={};for(const k in CFG.bairros)n[k==a.o?v:k]=CFG.bairros[k];CFG.bairros=n;saveCfg();applyCfg();pnlDraw()}}
+ else if(e.target.closest('#i-l')){}});
+$('pnl').addEventListener('click',e=>{const s=e.target.closest('#i-l span');if(s){CFG.imp.largura=s.dataset.v;saveCfg();pnlDraw()}});
+/* ---- entrada no painel pelo ⚙️ ---- */
+const _oc=openCfg;openCfg=function(){_oc();const b=$('sheet'),ok=b.querySelector('#c-ok');
+ ok.insertAdjacentHTML('beforebegin','<div class="fg" style="margin-top:14px"><label>Painel do restaurante (PIN provisório: 1234)</label><div class="two"><input id="c-pin" type="password" inputmode="numeric" placeholder="PIN" style="margin:0"><button class="go" id="c-pnl" style="margin-left:8px">Entrar</button></div><div id="c-pinmsg" style="font-size:12px;color:#e0372b;margin-top:4px"></div></div>');
+ b.querySelector('#c-pnl').onclick=()=>{if($('c-pin').value==CFG.pin){$('sh').classList.remove('on');openPnl()}else $('c-pinmsg').textContent='PIN incorreto.'}};
+applyCfg();
+</script></body></html>
