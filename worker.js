@@ -20,6 +20,7 @@ const CATALOGO = {
  "Risoto de Frango": 38.9,
  "Risoto de Limão Siciliano": 40.9
 };
+const CATEGORIA = {"X-Burguer Especial":"b","X-Bacon Supremo":"b","X-Egg Cheddar":"b","Double Burger":"b","Bacon & Cheddar Fries":"b","Smash Duplo":"b","Espaguete à Carbonara":"m","Penne ao Molho Branco":"m","Fettuccine à Bolonhesa":"m","Lasanha à Bolonhesa":"m","Penne ao Pesto":"m","Spaghetti ao Pomodoro":"m","Penne all'Arrabbiata":"m","Risoto de Parmesão":"r","Risoto de Cogumelos":"r","Risoto de Camarão":"r","Risoto de Frango":"r","Risoto de Limão Siciliano":"r"};
 
 const DEFAULT_CFG = {
   aberto: true, horario: '18:00 às 23:30', min: 25, taxa: 8, tempo: '40 a 55 min',
@@ -34,7 +35,7 @@ const DEFAULT_CFG = {
     entregue: '{nome}, pedido #{n} entregue. Obrigado e bom apetite!',
     cancelado: '{nome}, infelizmente precisamos cancelar o pedido #{n}. Fale com a gente por aqui.'
   },
-  imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true, agente: false, agenteDesde: 0 },
+  imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true, agente: false, agenteDesde: 0, setores: null, logo: null },
   itens: {},
   disp: { modo: 'oferta', quando: 'preparo' },
   grupos: [{"id": "g1", "nome": "Ponto da carne", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Mal passado", "p": 0}, {"n": "Ao ponto", "p": 0}, {"n": "Bem passado", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g2", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem tomate", "p": 0}, {"n": "Sem alface", "p": 0}, {"n": "Sem picles", "p": 0}, {"n": "Sem molho", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo", "Bacon & Cheddar Fries"]}, {"id": "g3", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Bacon extra", "p": 5}, {"n": "Queijo extra", "p": 4}, {"n": "Ovo", "p": 3}, {"n": "Hambúrguer extra", "p": 12}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g4", "nome": "Tipo de massa", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Espaguete", "p": 0}, {"n": "Penne", "p": 0}, {"n": "Fettuccine", "p": 0}, {"n": "Talharim", "p": 0}, {"n": "Fusilli", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata"]}, {"id": "g5", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem alho", "p": 0}, {"n": "Sem sal", "p": 0}, {"n": "Sem pimenta", "p": 0}, {"n": "Sem queijo ralado", "p": 0}, {"n": "Sem manjericão", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}, {"id": "g6", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Parmesão extra", "p": 4}, {"n": "Bacon", "p": 5}, {"n": "Frango grelhado", "p": 9}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}],
@@ -128,10 +129,43 @@ async function getCfg(env) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k='cfg'").first();
   let c = {};
   try { c = r ? JSON.parse(r.v) : {}; } catch (e) { }
-  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: (c.theme && c.theme.v >= 2) ? { ...DEFAULT_CFG.theme, ...c.theme } : { ...DEFAULT_CFG.theme }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
+  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: (c.theme && c.theme.v >= 2) ? { ...DEFAULT_CFG.theme, ...c.theme } : { ...DEFAULT_CFG.theme }, imp: impComSetores({ ...DEFAULT_CFG.imp, ...(c.imp || {}) }), msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
   return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
+}
+const MODELOS = ['itens', 'completo', 'entrega'];
+function setoresPadrao(imp) {
+  const base = { cats: ['b', 'm', 'r'], vias: 1, ativo: false, dest: { t: 'padrao', nome: '', ip: '', porta: 9100 } };
+  return [
+    { ...base, id: 'cozinha', nome: 'Cozinha', modelo: 'itens', valores: false, logo: false, fonte: 2, vias: imp.vias || 1, ativo: true, dest: { t: 'padrao', nome: imp.nome || '', ip: '', porta: 9100 } },
+    { ...base, id: 'caixa', nome: 'Caixa', modelo: 'completo', valores: true, logo: true, fonte: 1 },
+    { ...base, id: 'entrega', nome: 'Expedição / entrega', modelo: 'entrega', valores: true, logo: false, fonte: 2 }
+  ];
+}
+function impComSetores(imp) { if (!Array.isArray(imp.setores)) imp.setores = setoresPadrao(imp); return imp; }
+function limparSetores(lista, atual) {
+  const vistos = new Set(), out = [];
+  for (const s of (Array.isArray(lista) ? lista : []).slice(0, 8)) {
+    let id = str(s.id, 20).replace(/[^\w]/g, '') || 's' + (Date.now() % 100000) + out.length;
+    while (vistos.has(id)) id += 'x'; vistos.add(id);
+    const d = s.dest || {}, ipv = str(d.ip, 45), porta = Math.round(+d.porta);
+    out.push({
+      id, nome: str(s.nome, 30) || 'Setor', modelo: MODELOS.includes(s.modelo) ? s.modelo : 'itens',
+      cats: (Array.isArray(s.cats) ? s.cats : ['b', 'm', 'r']).filter(c => c in CAT_NOMES),
+      valores: !!s.valores, logo: !!s.logo, fonte: [1, 2, 3].includes(+s.fonte) ? +s.fonte : 2,
+      vias: Math.min(5, Math.max(1, parseInt(s.vias) || 1)), ativo: !!s.ativo,
+      dest: { t: ['padrao', 'usb', 'rede'].includes(d.t) ? d.t : 'padrao', nome: str(d.nome, 80), ip: /^[\d.]{7,15}$/.test(ipv) ? ipv : '', porta: porta > 0 && porta < 65536 ? porta : 9100 }
+    });
+  }
+  return out.length ? out : atual;
+}
+function limparLogo(l, atual) {
+  if (l === null) return null;
+  if (!l || typeof l !== 'object') return atual;
+  const wd = Math.round(+l.w), ht = Math.round(+l.h), d = String(l.d || '');
+  if (!(wd >= 8 && wd <= 576 && wd % 8 === 0 && ht >= 1 && ht <= 300) || d.length !== Math.ceil(wd / 8 * ht / 3) * 4 || !/^[A-Za-z0-9+/=]+$/.test(d)) return atual;
+  return { w: wd, h: ht, d };
 }
 function limparCfg(b, atual) {
   const n = (v, d) => (Number.isFinite(+v) && +v >= 0 && +v < 100000 ? +v : d);
@@ -146,15 +180,16 @@ function limparCfg(b, atual) {
     for (const k of Object.keys(b.bairros)) { const nm = str(k, 50); if (nm && c++ < 80) bs[nm] = n(b.bairros[k], 0); }
     if (Object.keys(bs).length) o.bairros = bs;
   }
-  if (Array.isArray(b.cupons)) o.cupons = b.cupons.slice(0, 50).map(c => ({ cod: str(c.cod, 20).toUpperCase(), tipo: c.tipo === 'R$' ? 'R$' : '%', val: n(c.val, 0) })).filter(c => c.cod && c.val > 0);
+  if (Array.isArray(b.cupons)) o.cupons = b.cupons.slice(0, 50).map(c => { const tipo = c.tipo === 'frete' ? 'frete' : c.tipo === 'R$' ? 'R$' : '%'; return { cod: str(c.cod, 20).toUpperCase(), tipo, val: tipo === 'frete' ? 0 : n(c.val, 0), ...(tipo === 'frete' ? { bairros: (Array.isArray(c.bairros) ? c.bairros : []).slice(0, 60).map(x => str(x, 60)).filter(Boolean) } : {}) }; }).filter(c => c.cod && (c.tipo === 'frete' || c.val > 0));
   if (b.msgs && typeof b.msgs === 'object') { o.msgs = { ...atual.msgs }; for (const k of STATUS) if (k in b.msgs) o.msgs[k] = str(b.msgs[k], 400); }
-  if (b.imp && typeof b.imp === 'object') o.imp = { nome: str(b.imp.nome, 40), largura: b.imp.largura === '58mm' ? '58mm' : '80mm', vias: Math.min(5, Math.max(1, parseInt(b.imp.vias) || 1)), auto: !!b.imp.auto, agente: !!b.imp.agente, agenteDesde: b.imp.agente && !atual.imp.agente ? Date.now() : (atual.imp.agenteDesde || 0) };
+  if (b.imp && typeof b.imp === 'object') o.imp = { nome: str(b.imp.nome, 40), largura: b.imp.largura === '58mm' ? '58mm' : '80mm', vias: Math.min(5, Math.max(1, parseInt(b.imp.vias) || 1)), auto: !!b.imp.auto, agente: !!b.imp.agente, agenteDesde: b.imp.agente && !atual.imp.agente ? Date.now() : (atual.imp.agenteDesde || 0),
+    setores: 'setores' in b.imp ? limparSetores(b.imp.setores, atual.imp.setores) : atual.imp.setores, logo: 'logo' in b.imp ? limparLogo(b.imp.logo, atual.imp.logo) : (atual.imp.logo || null) };
   if (b.ent && typeof b.ent === 'object') {
     const e = b.ent, a = atual.ent, lat = +e.lat, lng = +e.lng;
     o.ent = {
       modo: ['bairro', 'cep', 'km'].includes(e.modo) ? e.modo : a.modo,
       cepFaixas: Array.isArray(e.cepFaixas) ? e.cepFaixas.slice(0, 40).map(f => ({ nome: str(f.nome, 40), de: +dig(f.de) || 0, ate: +dig(f.ate) || 0, taxa: n(f.taxa, 0) })).filter(f => f.de && f.ate >= f.de) : a.cepFaixas,
-      kmFaixas: Array.isArray(e.kmFaixas) ? e.kmFaixas.slice(0, 20).map(f => ({ ate: n(f.ate, 0), taxa: n(f.taxa, 0) })).filter(f => f.ate > 0).sort((x, y) => x.ate - y.ate) : a.kmFaixas,
+      kmFaixas: Array.isArray(e.kmFaixas) ? e.kmFaixas.slice(0, 20).map(f => ({ ate: n(f.ate, 0), taxa: n(f.taxa, 0), extra: Math.min(240, Math.max(0, parseInt(f.extra) || 0)), min: Math.max(0, r2(+f.min || 0)) })).filter(f => f.ate > 0).sort((x, y) => x.ate - y.ate) : a.kmFaixas,
       ...(a.trava
         ? { lat: a.lat, lng: a.lng, endLoja: a.endLoja || '', cepLoja: a.cepLoja || '', numLoja: a.numLoja || '' }
         : { lat: Math.abs(lat) <= 90 ? lat || 0 : a.lat, lng: Math.abs(lng) <= 180 ? lng || 0 : a.lng, endLoja: str(e.endLoja, 120), cepLoja: dig(e.cepLoja).slice(0, 8), numLoja: str(e.numLoja, 12) }),
@@ -170,7 +205,8 @@ function limparCfg(b, atual) {
       id: str(g.id, 12).replace(/[^\w]/g, '') || 'g' + (Date.now() % 100000) + gi,
       nome: str(g.nome, 40), tipo: g.tipo === 'um' ? 'um' : 'mais', obrig: !!g.obrig, max: Math.min(30, Math.max(0, parseInt(g.max) || 0)),
       ops: (Array.isArray(g.ops) ? g.ops : []).slice(0, 40).map(x => ({ n: str(x.n, 40), p: Math.min(999, Math.max(0, r2(+x.p || 0))) })).filter(x => x.n),
-      itens: (Array.isArray(g.itens) ? g.itens : []).filter(x => x in CATALOGO).slice(0, 40)
+      itens: (Array.isArray(g.itens) ? g.itens : []).filter(x => x in CATALOGO).slice(0, 40),
+      ...(typeof g.oculto === 'boolean' ? { oculto: g.oculto } : {})
     })).filter(g => g.nome && g.ops.length);
   }
   if (b.itens && typeof b.itens === 'object') {
@@ -188,12 +224,12 @@ const saveCfg = (env, c) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUE
 
 /* linhas de opções de um item: escolha única => "Grupo: opção" (uma vez só); adicionais pagos => "+ Bacon extra (+R$ 5,00)" */
 const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
-function opLinhas(i) {
+function opLinhas(i, comPreco = true) {
   const L = [];
   for (const x of (i.op || [])) {
-    const nomes = [...new Set(x.o)], pr = n => { const k = x.o.indexOf(n), v = x.p && x.p[k]; return v > 0 ? ' (+' + brl(v) + ')' : ''; };
+    const nomes = [...new Set(x.o)], pr = n => { const k = x.o.indexOf(n), v = x.p && x.p[k]; return comPreco && v > 0 ? ' (+' + brl(v) + ')' : ''; };
     if (x.t === 'um') L.push(x.g + ': ' + nomes.map(n => n + pr(n)).join(', '));
-    else for (const n of nomes) { const a = pr(n); L.push(a ? '+ ' + n + a : n); }
+    else for (const n of nomes) { const a = pr(n); L.push(a ? '+ ' + n + a : (!comPreco && x.p && x.p[x.o.indexOf(n)] > 0 ? '+ ' + n : n)); }
   }
   return L;
 }
@@ -209,7 +245,7 @@ function km(a, b, c, d) {
   return 2 * R_ * Math.asin(Math.sqrt(h));
 }
 function calcFrete(cfg, b, sub) {
-  const e = cfg.ent; let taxa, area = '', dist = null;
+  const e = cfg.ent; let taxa, area = '', dist = null, extra = 0, minimo = 0;
   if (e.modo === 'cep') {
     const cep = +dig(b.cep).slice(0, 8);
     if (dig(b.cep).length !== 8) return { erro: 'Informe o CEP com 8 números.' };
@@ -223,7 +259,7 @@ function calcFrete(cfg, b, sub) {
     dist = Math.round(km(e.lat, e.lng, la, lo) * 10) / 10;
     const f = e.kmFaixas.find(x => dist <= x.ate);
     if (!f) return { erro: 'Endereço fora da área de entrega (' + dist.toString().replace('.', ',') + ' km).' };
-    taxa = f.taxa; area = dist.toString().replace('.', ',') + ' km';
+    taxa = f.taxa; area = dist.toString().replace('.', ',') + ' km'; extra = f.extra || 0; minimo = f.min || 0;
   } else {
     const bairro = str(b.bairro, 60);
     if (!(bairro in cfg.bairros)) return { erro: 'Bairro fora da área de entrega.' };
@@ -231,10 +267,10 @@ function calcFrete(cfg, b, sub) {
   }
   let gratis = false;
   if (e.gratis > 0 && sub >= e.gratis) { taxa = 0; gratis = true; }
-  return { taxa: r2(taxa), area, dist, gratis };
+  return { taxa: r2(taxa), area, dist, gratis, extra, minimo };
 }
 function calcDesc(cup, sub) {
-  if (!cup) return 0;
+  if (!cup || cup.tipo === 'frete') return 0;
   return r2(Math.min(sub, cup.tipo === '%' ? Math.round(sub * cup.val) / 100 : cup.val));
 }
 
@@ -302,9 +338,16 @@ async function criarPedido(env, req) {
   if (modo === 'entrega') {
     const f = calcFrete(cfg, b, sub); if (f.erro) return err(f.erro);
     fee = f.taxa; area = f.area; dist = f.dist; if (!bairro) bairro = area;
+    if (f.minimo > 0 && sub < f.minimo) return err('Pedido mínimo para este endereço (' + f.area + '): R$ ' + f.minimo.toFixed(2).replace('.', ','));
   }
   let cup = null; const cod = str(b.cup, 20).toUpperCase();
   if (cod) { cup = cfg.cupons.find(c => c.cod === cod); if (!cup) return err('Cupom inválido.'); }
+  if (cup && cup.tipo === 'frete') {
+    const lista = cup.bairros || [], nz = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    if (modo !== 'entrega') return err('O cupom ' + cup.cod + ' vale só para entrega.');
+    if (lista.length && !lista.some(x => nz(x) === nz(bairro) || nz(x) === nz(area))) return err('O cupom ' + cup.cod + ' vale só para: ' + lista.join(', ') + '.');
+    fee = 0;
+  }
   const cli = await readToken(env, req, 'cli');
   let resg = null, ptsGasto = 0, descCup = calcDesc(cup, sub);
   if (b.resg != null && b.resg !== '') {
@@ -462,6 +505,123 @@ function ticketTexto(o, nome, cols, link) {
   L.push('='.repeat(cols));
   return L.join('\n');
 }
+/* ---------- cupom ESC/POS (estilo iFood/99Food): logo, fontes grandes por setor, fechamento ---------- */
+const CAT_NOMES = { b: 'Hambúrgueres', m: 'Massas', r: 'Risotos' };
+const CP850 = { 'ç': 0x87, 'Ç': 0x80, 'ã': 0xC6, 'Ã': 0xC7, 'õ': 0xE4, 'Õ': 0xE5, 'á': 0xA0, 'Á': 0xB5, 'à': 0x85, 'À': 0xB7, 'â': 0x83, 'Â': 0xB6, 'é': 0x82, 'É': 0x90, 'ê': 0x88, 'Ê': 0xD2, 'í': 0xA1, 'Í': 0xD6, 'ó': 0xA2, 'Ó': 0xE0, 'ô': 0x93, 'Ô': 0xE2, 'ú': 0xA3, 'Ú': 0xE9, 'ü': 0x81, 'Ü': 0x9A, 'ñ': 0xA4, 'Ñ': 0xA5, 'º': 0xA7, 'ª': 0xA6, '°': 0xF8, '×': 0x78, '•': 0x2A, '–': 0x2D, '—': 0x2D, '’': 0x27, '“': 0x22, '”': 0x22 };
+function Esc(cols) { this.b = []; this.cols = cols; }
+Esc.prototype = {
+  raw(...a) { for (const x of a) this.b.push(x & 255); return this; },
+  txt(s) { for (const ch of String(s)) { const c = ch.codePointAt(0); this.b.push(c < 128 ? c : (CP850[ch] ?? 0x3F)); } return this; },
+  ln(s = '') { return this.txt(s).raw(10); },
+  al(n) { return this.raw(0x1b, 0x61, n); },
+  bold(on) { return this.raw(0x1b, 0x45, on ? 1 : 0); },
+  size(wd, ht) { return this.raw(0x1d, 0x21, ((wd - 1) << 4) | (ht - 1)); },
+  inv(on) { return this.raw(0x1d, 0x42, on ? 1 : 0); },
+  feed(n) { return this.raw(0x1b, 0x64, n); },
+  cut() { return this.feed(4).raw(0x1d, 0x56, 0x42, 0); },
+  sep(c = '-') { return this.ln(c.repeat(this.cols)); },
+  rawStr(s) { for (let i = 0; i < s.length; i++) this.b.push(s.charCodeAt(i) & 255); return this; },
+  logo(l) { const bpr = l.w / 8, bin = atob(l.d); this.raw(0x1d, 0x76, 0x30, 0, bpr & 255, bpr >> 8, l.h & 255, l.h >> 8); for (let i = 0; i < bin.length; i++) this.b.push(bin.charCodeAt(i)); return this.raw(10); },
+  b64() { let s = ''; for (let i = 0; i < this.b.length; i += 8192) s += String.fromCharCode.apply(null, this.b.slice(i, i + 8192)); return btoa(s); }
+};
+const quebra = (s, n) => { const out = []; let cur = ''; for (const p of String(s).split(/\s+/)) { if (!p) continue; if ((cur + ' ' + p).trim().length > n) { if (cur) out.push(cur); cur = p; while (cur.length > n) { out.push(cur.slice(0, n)); cur = cur.slice(n); } } else cur = (cur + ' ' + p).trim(); } if (cur) out.push(cur); return out.length ? out : ['']; };
+const brHora = t => new Date(t - 3 * 3600000).toISOString();
+const R2s = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+function itensDoSetor(o, s) {
+  const todas = !s.cats || s.cats.length === 0 || s.cats.length >= Object.keys(CAT_NOMES).length || s.modelo !== 'itens';
+  return o.itens.filter(i => todas || !CATEGORIA[i.nome] || s.cats.includes(CATEGORIA[i.nome]));
+}
+function cupom(o, s, cfg, link) {
+  const e = new Esc(cfg.imp.largura === '58mm' ? 32 : 42), C = e.cols, fw = s.fonte >= 3 ? 2 : 1, fh = s.fonte >= 2 ? 2 : 1;
+  const par = (a, b, wd = 1) => { const cc = Math.floor(C / wd); return a + ' '.repeat(Math.max(1, cc - a.length - String(b).length)) + b; };
+  const dt = brHora(o.t), hora = dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ' + dt.slice(11, 16), ent = o.modo === 'entrega';
+  const primeiro = String(o.nome || '').split(' ')[0];
+  e.raw(0x1b, 0x40, 0x1b, 0x74, 0x02).al(1);
+  if (s.logo && cfg.imp.logo) e.logo(cfg.imp.logo);
+  e.bold(1).size(1, 2).ln(String(cfg.theme.nome).toUpperCase()).size(1, 1).bold(0).sep('=');
+  e.inv(1).size(2, 2).bold(1).ln(' PEDIDO #' + o.n + ' ').inv(0);
+  e.ln(ent ? 'ENTREGA' : 'RETIRADA').size(1, 1);
+  e.bold(1).ln('[ ' + String(s.nome).toUpperCase() + ' ]').bold(0);
+  if (o.prev) e.size(1, 2).bold(1).ln('PREVISAO: ' + brHora(o.prev).slice(11, 16)).size(1, 1).bold(0);
+  e.ln(hora).al(0).sep('-');
+  if (s.modelo === 'itens') e.bold(1).size(1, 2).ln('Cliente: ' + primeiro).size(1, 1).bold(0);
+  else {
+    e.bold(1).size(1, 2).ln(o.nome).size(1, 1).bold(0).ln('Tel: ' + o.tel);
+    if (ent) { for (const l of quebra('End: ' + o.rua + ', ' + o.num + (o.comp ? ' (' + o.comp + ')' : ''), Math.floor(C / 1))) e.bold(1).size(1, 2).ln(l).size(1, 1).bold(0); e.ln('Bairro: ' + (o.bairro || '')); }
+  }
+  e.sep('-');
+  const itens = itensDoSetor(o, s), cc = Math.floor(C / fw), mostra$ = s.valores && s.modelo !== 'entrega';
+  for (const i of itens) {
+    const pr = mostra$ ? R2s(i.q * i.preco) : '', ls = quebra(i.q + 'x ' + i.nome, cc - (pr ? pr.length + 1 : 0));
+    e.bold(1).size(fw, fh);
+    ls.forEach((l, k) => e.ln(k === 0 && pr ? par(l, pr, fw) : l));
+    e.size(1, fh > 1 ? 2 : 1);
+    for (const t of opLinhas(i, mostra$)) for (const l of quebra('   ' + (t.startsWith('+ ') || t.includes(': ') ? '' : '* ') + t, C)) e.ln(l);
+    e.size(1, 1).bold(0).ln();
+  }
+  if (o.obs) { e.sep('-').bold(1).size(1, 2); for (const l of quebra('OBS: ' + o.obs, C)) e.ln(l); e.size(1, 1).bold(0); }
+  if (s.valores) {
+    e.sep('-');
+    if (s.modelo === 'completo') { e.ln(par('Subtotal', R2s(o.sub))); if (o.desc) e.ln(par('Descontos', '-' + R2s(o.desc))); if (ent) e.ln(par('Entrega', R2s(o.fee))); }
+    e.bold(1).size(1, 2).ln(par('TOTAL', R2s(o.total))).size(1, 1).bold(0);
+    e.bold(1).size(1, 2).ln('Pgto: ' + o.pg + (o.pg === 'Dinheiro' && o.troco ? ' (troco p/ ' + o.troco + ')' : '')).size(1, 1).bold(0);
+  }
+  if (link && ent && s.modelo === 'entrega') { e.al(1).sep('-').ln('ENTREGADOR: escaneie o QR').rawStr(qrEscPos(link)).ln(link); }
+  e.al(1).sep('=').ln('Impresso ' + brHora(Date.now()).slice(8, 10) + '/' + brHora(Date.now()).slice(5, 7) + ' ' + brHora(Date.now()).slice(11, 16)).cut();
+  return e.b64();
+}
+function fechamentoCupom(r, cfg, s) {
+  const e = new Esc(cfg.imp.largura === '58mm' ? 32 : 42), C = e.cols;
+  const par = (a, b) => a + ' '.repeat(Math.max(1, C - a.length - String(b).length)) + b, br = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+  e.raw(0x1b, 0x40, 0x1b, 0x74, 0x02).al(1);
+  if (s.logo && cfg.imp.logo) e.logo(cfg.imp.logo);
+  e.bold(1).size(1, 2).ln(String(cfg.theme.nome).toUpperCase()).size(1, 1).sep('=');
+  e.inv(1).size(1, 2).ln(' FECHAMENTO DE CAIXA ').inv(0).size(1, 1).bold(0);
+  e.ln(r.de === r.ate ? br(r.de) : br(r.de) + ' a ' + br(r.ate)).al(0).sep('-');
+  e.bold(1).size(1, 2).ln(par('FATURAMENTO', R2s(r.faturamento))).size(1, 1).bold(0);
+  e.ln(par('Pedidos validos', r.pedidos)).ln(par('Cancelados', r.cancelados)).ln(par('Ticket medio', R2s(r.ticket))).ln(par('Taxas de entrega', R2s(r.taxas))).ln(par('Descontos', '-' + R2s(r.descontos)));
+  e.sep('-').bold(1).ln('POR FORMA DE PAGAMENTO').bold(0);
+  for (const [k, x] of Object.entries(r.pagamentos)) e.ln(par(k + ' (' + x.n + ')', R2s(x.v)));
+  e.sep('-').bold(1).ln('POR TIPO').bold(0);
+  for (const [k, x] of Object.entries(r.modos)) e.ln(par((k === 'entrega' ? 'Entrega' : 'Retirada') + ' (' + x.n + ')', R2s(x.v)));
+  if (r.itens.length) { e.sep('-').bold(1).ln('ITENS MAIS VENDIDOS').bold(0); for (const x of r.itens.slice(0, 10)) e.ln(par(x.q + 'x ' + x.nome.slice(0, C - 14), R2s(x.v))); }
+  e.sep('-').ln().ln('Conferido por: ____________________').ln().al(1).sep('=').ln('Impresso ' + brHora(Date.now()).slice(8, 10) + '/' + brHora(Date.now()).slice(5, 7) + ' ' + brHora(Date.now()).slice(11, 16)).cut();
+  return e.b64();
+}
+function testeCupom(cfg, s) {
+  const e = new Esc(cfg.imp.largura === '58mm' ? 32 : 42);
+  e.raw(0x1b, 0x40, 0x1b, 0x74, 0x02).al(1);
+  if (s.logo && cfg.imp.logo) e.logo(cfg.imp.logo);
+  e.bold(1).size(1, 2).ln(String(cfg.theme.nome).toUpperCase()).size(1, 1).sep('=').inv(1).size(2, 2).ln(' TESTE ').inv(0).size(1, 1).bold(0);
+  e.ln('Setor: ' + s.nome).ln('Acentos: acao, cafe, pao, coracao').size(1, 2).bold(1).ln('Fonte dos itens grande').size(2, 2).ln('Fonte extra').size(1, 1).bold(0).ln('Se leu isto, a impressora esta ok!').sep('=').cut();
+  return e.b64();
+}
+const pjobs = async env => { const r = await env.DB.prepare("SELECT v FROM kv WHERE k='pjobs'").first(); try { return r ? JSON.parse(r.v) : []; } catch (e) { return []; } };
+const pjobsSave = (env, l) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('pjobs',?)").bind(JSON.stringify(l.slice(-30))).run();
+const kvGet = async (env, k) => { const r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first(); return r ? r.v : null; };
+const kvSet = (env, k, v) => env.DB.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').bind(k, v).run();
+async function printAdmin(env, req, path, method) {
+  const cfg = await getCfg(env);
+  if (path === '/admin/print/descobertas' && method === 'GET') {
+    let d = null; try { d = JSON.parse(await kvGet(env, 'pdesc') || 'null'); } catch (e) {}
+    return json({ lista: d ? d.lista : [], t: d ? d.t : 0, procurando: +(await kvGet(env, 'pscan') || 0) > (d ? d.t : 0), agenteVis: +(await kvGet(env, 'agvis') || 0) });
+  }
+  if (path === '/admin/print/procurar' && method === 'POST') { await kvSet(env, 'pscan', String(Date.now())); return json({ ok: true }); }
+  let b = {}; if (method === 'POST') { try { b = await req.json(); } catch (e) {} }
+  if (path === '/admin/print/teste' && method === 'POST') {
+    const s = cfg.imp.setores.find(x => x.id === b.setor); if (!s) return err('Setor não encontrado.', 404);
+    const l = await pjobs(env); l.push({ id: rnd(5), setor: s.id, dados: testeCupom(cfg, s), t: Date.now() }); await pjobsSave(env, l);
+    return json({ ok: true });
+  }
+  if (path === '/admin/print/fechamento' && method === 'POST') {
+    const s = cfg.imp.setores.find(x => x.id === b.setor) || cfg.imp.setores.find(x => x.ativo && x.modelo === 'completo') || cfg.imp.setores.find(x => x.ativo);
+    if (!s) return err('Ative um setor de impressão (de preferência o Caixa) na aba Impressão.');
+    const r = await relatorioDados(env, b.de, b.ate || b.de), l = await pjobs(env);
+    l.push({ id: rnd(5), setor: s.id, dados: fechamentoCupom(r, cfg, s), t: Date.now() }); await pjobsSave(env, l);
+    return json({ ok: true, setor: s.nome });
+  }
+  return err('Rota não encontrada.', 404);
+}
 async function chaveImpressao(env, criar) {
   let r = await env.DB.prepare("SELECT v FROM kv WHERE k='pkey'").first();
   if (!r || criar) { const k = hex(crypto.getRandomValues(new Uint8Array(16))); await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('pkey',?)").bind(k).run(); return k; }
@@ -475,18 +635,38 @@ async function printApi(env, req, path, method) {
   const cfg = await getCfg(env);
   if (path === '/print/pendentes' && method === 'GET') {
     await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('agvis',?)").bind(String(Date.now())).run();
-    if (!cfg.imp.agente) return json({ ativo: false, tickets: [] });
-    const desde = Math.max(cfg.imp.agenteDesde || 0, Date.now() - 6 * 3600000);
+    if (!cfg.imp.agente) return json({ ativo: false, tickets: [], jobs: [] });
+    const desde = Math.max(cfg.imp.agenteDesde || 0, Date.now() - 6 * 3600000), origin = new URL(req.url).origin;
     const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id LIMIT 60').bind(desde).all();
-    const cols = cfg.imp.largura === '58mm' ? 32 : 42;
-    const tickets = await Promise.all(results.map(linha).filter(o => !o.pr && o.status !== 'cancelado').slice(0, 10).map(async o => ({ n: o.n, vias: cfg.imp.vias, texto: ticketTexto(o, cfg.theme.nome, cols, await linkEntrega(env, new URL(req.url).origin, o.n)) })));
-    return json({ ativo: true, impressora: cfg.imp.nome, tickets });
+    const cols = cfg.imp.largura === '58mm' ? 32 : 42, tickets = [], ativos = cfg.imp.setores.filter(s => s.ativo);
+    for (const o of results.map(linha)) {
+      if (o.status === 'cancelado') continue;
+      for (const s of ativos) {
+        if ((o.ps && o.ps[s.id]) || (s.id === 'cozinha' && o.pr)) continue;
+        if (s.modelo === 'entrega' && o.modo !== 'entrega') continue;
+        if (!itensDoSetor(o, s).length) continue;
+        if (tickets.length >= 8) break;
+        const link = await linkEntrega(env, origin, o.n);
+        tickets.push({ n: o.n, setor: s.id, vias: s.vias, dest: s.dest, dados: cupom(o, s, cfg, link), texto: s.id === 'cozinha' ? ticketTexto(o, cfg.theme.nome, cols, link) : '' });
+      }
+    }
+    const jobs = (await pjobs(env)).filter(j => cfg.imp.setores.some(s => s.id === j.setor)).map(j => { const s = cfg.imp.setores.find(x => x.id === j.setor); return { id: j.id, setor: j.setor, vias: 1, dest: s.dest, dados: j.dados }; });
+    return json({ ativo: true, impressora: cfg.imp.nome, tickets, jobs, procurar: +(await kvGet(env, 'pscan') || 0) });
   }
+  if (path === '/print/descobertas' && method === 'POST') {
+    let b = {}; try { b = await req.json(); } catch (e) {}
+    const lista = (Array.isArray(b.lista) ? b.lista : []).slice(0, 60).map(x => ({ t: x.t === 'rede' ? 'rede' : 'usb', nome: str(x.nome, 80), ip: str(x.ip, 45), porta: Math.round(+x.porta) || 9100 })).filter(x => x.nome || x.ip);
+    await kvSet(env, 'pdesc', JSON.stringify({ t: Date.now(), lista }));
+    return json({ ok: true });
+  }
+  const jm = path.match(/^\/print\/job\/(\w+)\/ok$/);
+  if (jm && method === 'POST') { await pjobsSave(env, (await pjobs(env)).filter(j => j.id !== jm[1])); return json({ ok: true }); }
   const m = path.match(/^\/print\/(\d+)\/ok$/);
   if (m && method === 'POST') {
     const id = +m[1] - 1000, r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(id).first();
     if (!r) return err('Pedido não encontrado.', 404);
-    const d = JSON.parse(r.dados); d.pr = Date.now(); await salvarDados(env, id, d);
+    const sid = str(new URL(req.url).searchParams.get('setor') || 'cozinha', 20), d = JSON.parse(r.dados);
+    d.ps = d.ps || {}; d.ps[sid] = Date.now(); if (sid === 'cozinha') d.pr = Date.now(); await salvarDados(env, id, d);
     return json({ ok: true });
   }
   return err('Rota não encontrada.', 404);
@@ -626,10 +806,10 @@ async function motoApi(env, req, path, method) {
 
 /* ---------- relatórios ---------- */
 const diaBR = t => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
-async function relatorio(env, url) {
+const relatorio = async (env, url) => json(await relatorioDados(env, url.searchParams.get('de'), url.searchParams.get('ate')));
+async function relatorioDados(env, de, ate) {
   const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
   const hoje = diaBR(Date.now());
-  let de = url.searchParams.get('de'), ate = url.searchParams.get('ate');
   if (!ok(de)) de = diaBR(Date.now() - 6 * 864e5); if (!ok(ate)) ate = hoje;
   const t0 = Date.parse(de + 'T00:00:00Z') + 3 * 3600000, t1 = Date.parse(ate + 'T00:00:00Z') + 27 * 3600000;
   const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>=? AND t<? ORDER BY id LIMIT 5000').bind(t0, t1).all();
@@ -639,7 +819,7 @@ async function relatorio(env, url) {
   const itens = {}; for (const o of val) for (const i of o.itens) { const x = (itens[i.nome] = itens[i.nome] || { q: 0, v: 0 }); x.q += i.q; x.v = r2(x.v + i.q * i.preco); }
   const horas = {}; for (const o of val) { const h = new Date(o.t - 3 * 3600000).getUTCHours(); horas[h] = (horas[h] || 0) + 1; }
   const notas = L.filter(o => o.av).map(o => o.av.nota);
-  return json({
+  return ({
     de, ate, pedidos: val.length, cancelados: L.length - val.length, faturamento: soma(val, o => o.total), ticket: val.length ? r2(soma(val, o => o.total) / val.length) : 0,
     taxas: soma(val, o => o.fee || 0), descontos: soma(val, o => o.desc || 0),
     dias: Object.entries(grupo(val, o => diaBR(o.t))).map(([d, x]) => ({ d, ...x })).sort((a, b) => a.d < b.d ? -1 : 1),
@@ -669,7 +849,7 @@ function podeStaff(papel, path, method, body) {
   if (papel === 'admin') return !(path === '/admin/pedidos' && method === 'DELETE');
   if (method === 'GET' && (path === '/admin/pedidos' || path === '/admin/cfg')) return true;
   const mS = path.match(/^\/admin\/pedido\/\d+\/(status|moto|msg|visto|reimprimir|link|previsao)$/);
-  if (!mS) return papel === 'caixa' && method === 'GET' && ['/admin/motos', '/admin/motos/pos', '/admin/relatorio'].includes(path);
+  if (!mS) return papel === 'caixa' && method === 'GET' && ['/admin/motos', '/admin/motos/pos', '/admin/relatorio', '/admin/print/descobertas'].includes(path) || (papel === 'caixa' && method === 'POST' && ['/admin/print/teste', '/admin/print/fechamento'].includes(path));
   const a = mS[1], st = String((body && body.status) || '');
   if (papel === 'caixa') return true;
   if (papel === 'cozinha') return a === 'reimprimir' || a === 'previsao' || (a === 'status' && ['aceito', 'preparo', 'pronto'].includes(st));
@@ -764,6 +944,7 @@ async function admin(env, req, path, method) {
   if (path === '/admin/printkey' && method === 'GET') return json({ chave: await chaveImpressao(env, false) });
   if (path === '/admin/printkey' && method === 'POST') return json({ chave: await chaveImpressao(env, true) });
   if (path === '/admin/relatorio' && method === 'GET') return relatorio(env, new URL(req.url));
+  if (path.startsWith('/admin/print/')) return printAdmin(env, req, path, method);
   if (path === '/admin/clientes' && method === 'GET') {
     const { results } = await env.DB.prepare('SELECT c.nome,c.tel,c.pontos,c.criado,(SELECT COUNT(*) FROM pedidos p WHERE p.tel=c.tel) AS pedidos,(SELECT MAX(t) FROM pedidos p WHERE p.tel=c.tel) AS ultimo FROM clientes c ORDER BY c.criado DESC LIMIT 500').all();
     return json({ clientes: results });
@@ -820,8 +1001,8 @@ async function admin(env, req, path, method) {
       else if (b.min !== undefined && Number.isFinite(+b.min) && +b.min >= 1 && +b.min <= 480) d.prev = Date.now() + Math.round(+b.min) * 60000;
       else if (b.add !== undefined && Number.isFinite(+b.add) && d.prev) d.prev = Math.min(Date.now() + 480 * 60000, d.prev + Math.round(+b.add) * 60000);
       else return err('Informe os minutos (1 a 480).');
-      if (b.imprimir && d.prev) delete d.pr;
-    } else if (mm[2] === 'reimprimir') delete d.pr;
+      if (b.imprimir && d.prev) { delete d.pr; delete d.ps; }
+    } else if (mm[2] === 'reimprimir') { delete d.pr; delete d.ps; }
     else d.visto = Date.now();
     await salvarDados(env, id, d);
     return json({ ok: true });
@@ -900,7 +1081,7 @@ async function api(env0, req) {
       if (await bloqueado(env, ch, 15)) return err('Muitas tentativas. Tente mais tarde.', 429);
       const cod = str(b.cod, 20).toUpperCase(), c = (await getCfg(env)).cupons.find(x => x.cod === cod);
       if (!c) { await falhou(env, ch, 900000); return err('Cupom inválido.', 404); }
-      return json({ cod: c.cod, tipo: c.tipo, val: c.val });
+      return json({ cod: c.cod, tipo: c.tipo, val: c.val, bairros: c.bairros || [] });
     }
     let m = path.match(/^\/pedido\/(\d+)$/);
     if (m && method === 'GET') return acompanhar(env, req, +m[1]);
