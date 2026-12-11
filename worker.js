@@ -530,6 +530,17 @@ async function motoApi(env, req, path, method) {
     await limpar(env, ch);
     return json({ token: await signToken(env, { r: 'mot', s: id, h: m.h.slice(0, 10), e: Date.now() + 14 * 3600000 }), nome: m.nome });
   }
+  if (path === '/moto/entrar' && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const ch = 'mqr:' + ip(req);
+    if (await bloqueado(env, ch, 10)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
+    const cod = str(b.codigo, 40), r = cod ? await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind('minv:' + cod).first() : null;
+    let inv = null; try { inv = r ? JSON.parse(r.v) : null; } catch (e) {}
+    const m = inv && (await motos(env)).find(x => x.id === inv.id);
+    if (!inv || inv.e < Date.now() || !m) { await falhou(env, ch, 900000); return err('QR inválido ou vencido. Peça um novo à loja.', 401); }
+    await env.DB.prepare('DELETE FROM kv WHERE k=?').bind('minv:' + cod).run(); // uso único
+    return json({ token: await signToken(env, { r: 'mot', s: m.id, h: m.h.slice(0, 10), e: Date.now() + 14 * 3600000 }), nome: m.nome });
+  }
   const t = await readToken(env, req, 'mot'); if (!t) return err('Sessão expirada. Entre de novo.', 401);
   const m = (await motos(env)).find(x => x.id === t.s);
   if (!m || m.h.slice(0, 10) !== t.h) return err('Sessão expirada. Entre de novo.', 401);
@@ -781,6 +792,13 @@ async function admin(env, req, path, method) {
     if ('tel' in b) x.tel = dig(b.tel).slice(0, 13); if ('auto' in b) x.auto = !!b.auto;
     await saveMotos(env, l); if (x.auto) await despacharTodos(env);
     return json({ motos: l.map(mm_) });
+  }
+  mm = path.match(/^\/admin\/motos\/(\w+)\/convite$/);
+  if (mm && method === 'POST') {
+    const x = (await motos(env)).find(z => z.id === mm[1]); if (!x) return err('Entregador não encontrado.', 404);
+    const cod = rnd(12), e = Date.now() + 24 * 3600000;
+    await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?)').bind('minv:' + cod, JSON.stringify({ id: x.id, e })).run();
+    return json({ codigo: cod, e, nome: x.nome });
   }
   mm = path.match(/^\/admin\/pedido\/(\d+)\/link$/);
   if (mm && method === 'GET') return json({ link: await linkEntrega(env, new URL(req.url).origin, +mm[1]) });
