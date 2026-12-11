@@ -1,4 +1,4 @@
-/* Shogatsu Grill - API (Cloudflare Pages, modo avançado _worker.js) + D1
+/* OHA Fusion Cuisine - API (Cloudflare Pages, modo avançado _worker.js) + D1
    Rotas /api/*. Tudo o mais é servido como arquivo estático (env.ASSETS). */
 const CATALOGO = {
  "X-Burguer Especial": 29.9,
@@ -42,7 +42,7 @@ const DEFAULT_CFG = {
   camp: { ativo: false, titulo: '', texto: '', cupom: '' },
   fidel: { ativo: true, resgates: [{ pts: 100, desc: 10 }, { pts: 200, desc: 25 }] },
   whats: '',
-  theme: { nome: 'SHOGATSU GRILL', gold: '#f2b32a', gold2: '#c98a00', bg: '#050403', card: '#15110b', acc: '#b3180f' },
+  theme: { v: 2, nome: 'OHA FUSION CUISINE', gold: '#D6B46A', gold2: '#98733B', bg: '#080808', card: '#201D19', acc: '#2a2318' },
   sv: {}
 };
 const STATUS = ['novo', 'aceito', 'preparo', 'pronto', 'saiu', 'entregue', 'retirado', 'cancelado'];
@@ -128,7 +128,7 @@ async function getCfg(env) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k='cfg'").first();
   let c = {};
   try { c = r ? JSON.parse(r.v) : {}; } catch (e) { }
-  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: { ...DEFAULT_CFG.theme, ...(c.theme || {}) }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
+  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: (c.theme && c.theme.v >= 2) ? { ...DEFAULT_CFG.theme, ...c.theme } : { ...DEFAULT_CFG.theme }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
   return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
@@ -180,7 +180,7 @@ function limparCfg(b, atual) {
   }
   if (b.theme && typeof b.theme === 'object') {
     const cor = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : d), t = atual.theme;
-    o.theme = { nome: str(b.theme.nome, 40) || t.nome, gold: cor(b.theme.gold, t.gold), gold2: cor(b.theme.gold2, t.gold2), bg: cor(b.theme.bg, t.bg), card: cor(b.theme.card, t.card), acc: cor(b.theme.acc, t.acc) };
+    o.theme = { v: 2, nome: str(b.theme.nome, 40) || t.nome, gold: cor(b.theme.gold, t.gold), gold2: cor(b.theme.gold2, t.gold2), bg: cor(b.theme.bg, t.bg), card: cor(b.theme.card, t.card), acc: cor(b.theme.acc, t.acc) };
   }
   return o;
 }
@@ -462,6 +462,7 @@ async function printApi(env, req, path, method) {
   if (!safeEq(req.headers.get('x-print-key') || '', k)) { await falhou(env, ch, 900000); return err('Chave de impressão incorreta.', 401); }
   const cfg = await getCfg(env);
   if (path === '/print/pendentes' && method === 'GET') {
+    await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('agvis',?)").bind(String(Date.now())).run();
     if (!cfg.imp.agente) return json({ ativo: false, tickets: [] });
     const desde = Math.max(cfg.imp.agenteDesde || 0, Date.now() - 6 * 3600000);
     const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id LIMIT 60').bind(desde).all();
@@ -642,7 +643,8 @@ async function admin(env, req, path, method) {
     const q = todos ? 'SELECT id,t,status,modo,total,dados FROM pedidos ORDER BY id DESC LIMIT 200'
       : 'SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id DESC LIMIT 200';
     const { results } = await (todos ? env.DB.prepare(q) : env.DB.prepare(q).bind(desde)).all();
-    return json({ pedidos: await Promise.all(results.map(linha).reverse().map(async o => ({ ...o, k: o.modo === 'entrega' ? await kEntrega(env, o.n) : '' }))), agora: Date.now() });
+    const av = await env.DB.prepare("SELECT v FROM kv WHERE k='agvis'").first(), cf_ = await getCfg(env);
+    return json({ agente: { ativo: !!cf_.imp.agente, vis: av ? +av.v : 0 }, pedidos: await Promise.all(results.map(linha).reverse().map(async o => ({ ...o, k: o.modo === 'entrega' ? await kEntrega(env, o.n) : '' }))), agora: Date.now() });
   }
   let m = path.match(/^\/admin\/pedido\/(\d+)\/status$/);
   if (m && method === 'POST') {
@@ -651,13 +653,14 @@ async function admin(env, req, path, method) {
     const id = +m[1] - 1000, r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(id).first();
     if (!r) return err('Pedido não encontrado.', 404);
     const d = JSON.parse(r.dados); d.hist.push([b.status, Date.now()]);
+    if (b.status === 'cancelado') { const mt = str(b.motivo, 200); if (!mt) return err('Informe o motivo do cancelamento.'); d.motivo = mt; }
     await env.DB.prepare('UPDATE pedidos SET status=?, dados=? WHERE id=?').bind(b.status, JSON.stringify(d), id).run();
     if (['preparo', 'pronto'].includes(b.status)) await despacharTodos(env);
     return json({ ok: true });
   }
   if (path === '/admin/motos/pos' && method === 'GET') {
     const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
-    const ativos = results.map(linha).filter(o => ['pronto', 'saiu'].includes(o.status));
+    const ativos = results.map(linha).filter(o => ['aceito', 'preparo', 'pronto', 'saiu'].includes(o.status));
     const out = [];
     for (const m of await motos(env)) {
       const pos = await posMoto(env, m.id);
