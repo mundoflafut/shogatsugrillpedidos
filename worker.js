@@ -212,6 +212,24 @@ function calcDesc(cup, sub) {
   return r2(Math.min(sub, cup.tipo === '%' ? Math.round(sub * cup.val) / 100 : cup.val));
 }
 
+/* ---------- destino no mapa (melhor esforço: nunca trava o pedido) ---------- */
+const coordOk = (la, lo) => Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (la || lo);
+async function geocodificar(b) {
+  const sinal = () => AbortSignal.timeout(2500);
+  try {
+    let cidade = '';
+    const cep = dig(b.cep);
+    if (cep.length === 8) {
+      const v = await fetch('https://viacep.com.br/ws/' + cep + '/json/', { signal: sinal() }).then(r => r.json()).catch(() => null);
+      if (v && !v.erro) cidade = (v.localidade || '') + ', ' + (v.uf || '');
+    }
+    const q = [str(b.rua, 120) + ' ' + str(b.num, 12), str(b.bairro, 60), cidade, 'Brasil'].filter(Boolean).join(', ');
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=' + encodeURIComponent(q), { signal: sinal(), headers: { 'user-agent': 'ShogatsuGrill/1.0 (pedidos)' } }).then(x => x.json()).catch(() => null);
+    if (r && r[0] && coordOk(+r[0].lat, +r[0].lon)) return { lat: +(+r[0].lat).toFixed(6), lng: +(+r[0].lon).toFixed(6) };
+  } catch (e) { }
+  return null;
+}
+
 /* ---------- pedidos ---------- */
 const linha = (row) => { const d = JSON.parse(row.dados); return { n: 1000 + row.id, t: row.t, status: row.status, modo: row.modo, total: row.total, ...d }; };
 
@@ -259,12 +277,17 @@ async function criarPedido(env, req) {
     ptsGasto = resg.pts;
   }
   const descPts = resg ? r2(Math.min(sub - descCup, resg.desc)) : 0;
+  let dest = null;
+  if (modo === 'entrega') {
+    const la = +b.lat, lo = +b.lng;
+    dest = coordOk(la, lo) ? { lat: +la.toFixed(6), lng: +lo.toFixed(6) } : await geocodificar({ rua, num, bairro, cep: b.cep });
+  }
   const desc = r2(descCup + descPts), total = r2(sub - desc + fee), now = Date.now();
   if (ptsGasto) {
     const u = await env.DB.prepare('UPDATE clientes SET pontos=pontos-? WHERE tel=? AND pontos>=?').bind(ptsGasto, cli.s, ptsGasto).run();
     if (!u.meta.changes) return err('Pontos insuficientes.');
   }
-  const dados = { nome, tel, rua, num, comp, bairro, cep: dig(b.cep).slice(0, 8), dist, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', pts: ptsGasto, hist: [['novo', now]] };
+  const dados = { nome, tel, rua, num, comp, bairro, cep: dig(b.cep).slice(0, 8), dist, dest, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', pts: ptsGasto, hist: [['novo', now]] };
   const r = await env.DB.prepare('INSERT INTO pedidos(t,tel,status,modo,total,dados) VALUES(?,?,?,?,?,?)').bind(now, tel, 'novo', modo, total, JSON.stringify(dados)).run();
   const n = 1000 + r.meta.last_row_id;
   await falhou(env, 'ped:' + ip(req), 3600000); // conta pedidos por IP (limite 30/h)
@@ -291,7 +314,9 @@ async function acompanhar(env, req, n) {
   const r = await pedidoDoCliente(env, req, n);
   if (!r) return err('Pedido não encontrado.', 404);
   const d = JSON.parse(r.dados);
-  return json({ n, status: r.status, modo: r.modo, chat: (d.chat || []).slice(-30), av: d.av || null, moto: d.motoNome || '' });
+  let loc = null;
+  if (r.status === 'saiu' && d.moto) { loc = await posMoto(env, d.moto); if (loc && Date.now() - loc.t > 10 * 60000) loc = null; }
+  return json({ n, status: r.status, modo: r.modo, chat: (d.chat || []).slice(-30), av: d.av || null, moto: d.motoNome || '', loc, dest: d.dest || null });
 }
 const ENCERRADO = ['entregue', 'retirado', 'cancelado'];
 async function salvarDados(env, id, d) { await env.DB.prepare('UPDATE pedidos SET dados=? WHERE id=?').bind(JSON.stringify(d), id).run(); }
@@ -422,6 +447,10 @@ async function printApi(env, req, path, method) {
 }
 
 /* ---------- motoboy ---------- */
+async function posMoto(env, id) {
+  const r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind('mpos:' + id).first();
+  try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; }
+}
 async function motos(env) { const r = await env.DB.prepare("SELECT v FROM kv WHERE k='motos'").first(); try { return r ? JSON.parse(r.v) : []; } catch (e) { return []; } }
 const saveMotos = (env, l) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('motos',?)").bind(JSON.stringify(l)).run();
 const motoHash = async (env, id, pin) => hex(await hmac(env, 'moto|' + id + '|' + pin));
@@ -442,7 +471,25 @@ async function motoApi(env, req, path, method) {
   if (path === '/moto/pedidos' && method === 'GET') {
     const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
     const l = results.map(linha).filter(o => o.moto === t.s && !['cancelado'].includes(o.status) && (o.status !== 'entregue' || Date.now() - o.t < 10 * 3600000));
-    return json({ nome: m.nome, pedidos: l.reverse().map(o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, pg: o.pg, troco: o.troco, total: o.total, obs: o.obs, itens: o.itens.map(i => i.q + 'x ' + i.nome) })) });
+    return json({ nome: m.nome, pedidos: l.reverse().map(o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, obs: o.obs, itens: o.itens.map(i => i.q + 'x ' + i.nome) })) });
+  }
+  if (path === '/moto/pos' && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const la = +b.lat, lo = +b.lng; if (!coordOk(la, lo)) return err('Posição inválida.');
+    const ch = 'pos:' + t.s; if (await bloqueado(env, ch, 40)) return json({ ok: true, limitado: true });
+    await falhou(env, ch, 60000); // no máximo 40 posições por minuto
+    await env.DB.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').bind('mpos:' + t.s, JSON.stringify({ lat: +la.toFixed(6), lng: +lo.toFixed(6), acc: Math.round(+b.acc) || 0, vel: Number.isFinite(+b.vel) ? Math.round(+b.vel * 3.6) : null, t: Date.now() })).run();
+    return json({ ok: true });
+  }
+  const dd = path.match(/^\/moto\/pedido\/(\d+)\/dest$/);
+  if (dd && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const la = +b.lat, lo = +b.lng; if (!coordOk(la, lo)) return err('Posição inválida.');
+    const id = +dd[1] - 1000, r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(id).first();
+    if (!r) return err('Pedido não encontrado.', 404);
+    const d = JSON.parse(r.dados); if (d.moto !== t.s) return err('Este pedido não é seu.', 403);
+    if (!d.dest) { d.dest = { lat: +la.toFixed(6), lng: +lo.toFixed(6) }; await salvarDados(env, id, d); }
+    return json({ ok: true });
   }
   const x = path.match(/^\/moto\/pedido\/(\d+)\/status$/);
   if (x && method === 'POST') {
@@ -514,6 +561,18 @@ async function admin(env, req, path, method) {
     const d = JSON.parse(r.dados); d.hist.push([b.status, Date.now()]);
     await env.DB.prepare('UPDATE pedidos SET status=?, dados=? WHERE id=?').bind(b.status, JSON.stringify(d), id).run();
     return json({ ok: true });
+  }
+  if (path === '/admin/motos/pos' && method === 'GET') {
+    const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
+    const ativos = results.map(linha).filter(o => ['pronto', 'saiu'].includes(o.status));
+    const out = [];
+    for (const m of await motos(env)) {
+      const pos = await posMoto(env, m.id);
+      const ped = ativos.filter(o => o.moto === m.id).map(o => ({ n: o.n, nome: o.nome, status: o.status, rua: o.rua, num: o.num, bairro: o.bairro, dest: o.dest || null }));
+      out.push({ id: m.id, nome: m.nome, pos: pos && Date.now() - pos.t < 30 * 60000 ? pos : null, pedidos: ped });
+    }
+    const semMoto = ativos.filter(o => !o.moto).map(o => ({ n: o.n, nome: o.nome, status: o.status, rua: o.rua, num: o.num, bairro: o.bairro, dest: o.dest || null }));
+    return json({ motos: out, semMoto, agora: Date.now() });
   }
   if (path === '/admin/printkey' && method === 'GET') return json({ chave: await chaveImpressao(env, false) });
   if (path === '/admin/printkey' && method === 'POST') return json({ chave: await chaveImpressao(env, true) });

@@ -1,7 +1,4 @@
-worker.js
-wrangler.jsonc
-.assetsignore
-.gitignore
-schema.sql
-README.md
-PASSO-A-PASSO.txt
+apk
+.github
+node_modules
+*.bat

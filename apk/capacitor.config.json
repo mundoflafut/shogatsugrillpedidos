@@ -1,0 +1,11 @@
+{
+  "appId": "br.com.shogatsu.grill.entregas",
+  "appName": "Entregas Grill",
+  "webDir": "www",
+  "server": {
+    "url": "https://shogatsugrillpedidos.mundoflafut.workers.dev/?entregador",
+    "allowNavigation": ["shogatsugrillpedidos.mundoflafut.workers.dev", "unpkg.com", "tile.openstreetmap.org", "nominatim.openstreetmap.org", "viacep.com.br"],
+    "cleartext": false
+  },
+  "android": { "allowMixedContent": false }
+}

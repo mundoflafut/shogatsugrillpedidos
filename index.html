@@ -431,12 +431,13 @@ async function trk(){const el=$('trk');if(!el||LASTN==null)return;const r=await 
  const i=steps.indexOf(o.status);
  $('trk-st').innerHTML=(o.status=='cancelado'?'<div style="color:#e0372b;font-weight:700">Pedido cancelado pela loja.</div>':steps.map((s,k)=>`<div class="s ${k<i?'d':k==i?'n':''}">${ST[s][0]}</div>`).join(''))+(o.moto&&['saiu','pronto'].includes(o.status)?`<div style="font-size:13px;margin-top:8px">🏍 Entregador: <b>${esc(o.moto)}</b></div>`:'');
  if(LASTST&&LASTST!=o.status){beep();notif(TH.nome,'Pedido #'+LASTN+': '+ST[o.status][0])}LASTST=o.status;
- if(!$('trk-ch')){$('trk-ex').innerHTML=`<div id="trk-nt"></div><h5 style="margin-top:14px">💬 Fale com a loja</h5><div class="chat" id="trk-ch"></div><div class="cin"><input id="trk-in" maxlength="300" placeholder="Escreva uma mensagem"><button class="go" id="trk-sd">Enviar</button></div><div id="trk-av"></div><div style="font-size:11.5px;color:var(--muted);margin-top:8px">Atualiza sozinho a cada poucos segundos.</div>`;
+ if(!$('trk-ch')){CMAP=null;CMK={};$('trk-ex').innerHTML=`<div id="trk-nt"></div><div id="trk-mapbox" style="display:none"><h5 style="margin-top:14px">🏍 Entregador a caminho</h5><div id="trk-map" style="height:260px;border-radius:12px;overflow:hidden;background:#111"></div><div id="trk-eta" style="font-size:13px;margin-top:8px"></div></div><h5 style="margin-top:14px">💬 Fale com a loja</h5><div class="chat" id="trk-ch"></div><div class="cin"><input id="trk-in" maxlength="300" placeholder="Escreva uma mensagem"><button class="go" id="trk-sd">Enviar</button></div><div id="trk-av"></div><div style="font-size:11.5px;color:var(--muted);margin-top:8px">Atualiza sozinho a cada poucos segundos.</div>`;
   const send=async()=>{const t=$('trk-in').value.trim();if(!t)return;$('trk-sd').disabled=true;const x=await api('/pedido/'+LASTN+'/msg?t='+LASTTEL,{m:'POST',b:{texto:t}});$('trk-sd').disabled=false;if(x.ok){$('trk-in').value='';trk()}else alert(x.d.erro||'Não foi possível enviar.')};
   $('trk-sd').onclick=send;$('trk-in').onkeydown=e=>{if(e.key=='Enter')send()}}
  if('Notification' in window&&Notification.permission=='default'){if(!$('trk-nb')){$('trk-nt').innerHTML='<button class="go ghost full" id="trk-nb">🔔 Avisar quando o status mudar</button>';$('trk-nb').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}$('trk-nt').innerHTML=''}}}else if($('trk-nt'))$('trk-nt').innerHTML='';
  const ch=o.chat||[];if(ch.length!=LASTCH){if(LASTCH>=0&&ch.length&&ch[ch.length-1][0]=='l'){beep();notif(TH.nome,ch[ch.length-1][1])}LASTCH=ch.length;
   $('trk-ch').innerHTML=ch.length?ch.map(m=>`<div class="${m[0]}">${esc(m[1])}<small>${m[0]=='l'?'Loja':'Você'} · ${new Date(m[2]).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join(''):'<div style="color:var(--muted);font-size:12px;align-self:center;background:none;border:0">Alguma dúvida? Escreva aqui.</div>';$('trk-ch').scrollTop=1e6}
+ mapaCliente(o);
  const av=$('trk-av'),fim=['entregue','retirado'].includes(o.status);
  if(!fim)av.innerHTML='';
  else if(o.av)av.innerHTML=`<h5 style="margin-top:14px">Obrigado pela avaliação!</h5><div class="stars" style="cursor:default;font-size:22px">${[1,2,3,4,5].map(n=>`<i class="${n<=o.av.nota?'on':''}">★</i>`).join('')}</div>`;
@@ -446,23 +447,24 @@ async function trk(){const el=$('trk');if(!el||LASTN==null)return;const r=await 
 /* quase em tempo real: confere a cada 4 s enquanto a tela está aberta e vê na hora ao voltar para a aba */
 let _tb=false,_rb=false;
 const tickT=async()=>{if(_tb||document.hidden||cur()!='done')return;_tb=true;try{await trk()}finally{_tb=false}};
-const tickP=async()=>{if(_rb||document.hidden||!ADM||cur()!='pnl')return;_rb=true;try{await refreshOrders()}finally{_rb=false}};
+const tickP=async()=>{if(_rb||document.hidden||!ADM||cur()!='pnl')return;_rb=true;try{await refreshOrders();if(PT=='map')await loadMapa()}finally{_rb=false}};
 setInterval(tickT,4000);setInterval(tickP,4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickT();tickP()}});
 setInterval(()=>{if(!document.hidden&&cur()!='pnl')loadPublic()},120000);
 /* ---- painel ---- */
 let PT='ped',PF='at';
-const PTABS=[['ped','🧾 Pedidos'],['rel','📊 Relatórios'],['car','🍽️ Cardápio'],['ent','🛵 Entrega'],['mot','🏍 Entregadores'],['mkt','📣 Marketing'],['cli','👥 Clientes'],['ava','⭐ Avaliações'],['imp','🖨 Impressão'],['msg','💬 Mensagens'],['loj','🏪 Loja']];
+const PTABS=[['ped','🧾 Pedidos'],['rel','📊 Relatórios'],['car','🍽️ Cardápio'],['ent','🛵 Entrega'],['map','🗺 Mapa'],['mot','🏍 Entregadores'],['mkt','📣 Marketing'],['cli','👥 Clientes'],['ava','⭐ Avaliações'],['imp','🖨 Impressão'],['msg','💬 Mensagens'],['loj','🏪 Loja']];
 let REL=null,RELD=null,CLI=null,AVA=null,MOTOS=[],CLQ='',PKEY='',TKN=0;
 function openPnl(){go('pnl');pnlDraw()}
 function drawTabs(){const nv=ORD().filter(o=>o.status=='novo').length,nc=ORD().filter(unread).length;
  $('ptabs').innerHTML=PTABS.map(([k,l])=>`<span data-t="${k}" class="${k==PT?'on':''}">${l}${k=='ped'&&(nv||nc)?' <u class="pb">'+(nv+nc)+'</u>':''}</span>`).join('')}
 function pnlDraw(){const b=$('pnlbody');drawTabs();
- const sy=window.scrollY;b.innerHTML=({ped:pPed,rel:pRel,car:pCar,ent:pEnt,mot:pMot,mkt:pMkt,cli:pCli,ava:pAva,imp:pImp,msg:pMsg,loj:pLoj})[PT]();window.scrollTo(0,sy)}
+ const sy=window.scrollY;b.innerHTML=({ped:pPed,rel:pRel,car:pCar,ent:pEnt,map:pMapa,mot:pMot,mkt:pMkt,cli:pCli,ava:pAva,imp:pImp,msg:pMsg,loj:pLoj})[PT]();window.scrollTo(0,sy)}
 async function loadTab(k){let r;
  if(k=='rel'){const d=RELD||{de:'',ate:''};r=await api('/admin/relatorio?de='+d.de+'&ate='+d.ate,{tok:ADM});if(r.ok){REL=r.d;RELD={de:r.d.de,ate:r.d.ate}}}
  else if(k=='cli'){r=await api('/admin/clientes',{tok:ADM});if(r.ok)CLI=r.d.clientes}
  else if(k=='ava'){r=await api('/admin/avaliacoes',{tok:ADM});if(r.ok)AVA=r.d}
+ else if(k=='map'){return loadMapa()}
  else if(k=='imp'){r=await api('/admin/printkey',{tok:ADM});if(r.ok)PKEY=r.d.chave}
  else if(k=='mot'||k=='ped'){r=await api('/admin/motos',{tok:ADM});if(r.ok)MOTOS=r.d.motos}
  else return;
@@ -647,22 +649,97 @@ async function refreshOrders(){if(!ADM)return;const r=await api('/admin/pedidos'
  const ed=document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
  if(PT=='ped'&&!ed)pnlDraw();else drawTabs()}
 const _op=openPnl;openPnl=function(){go('pnl');pnlDraw();refreshOrders()};
-/* ---- tela do entregador (/?entregador) ---- */
-let MT=null;try{MT=sessionStorage.getItem('grill_mot')}catch(e){}
-function motSair(){MT=null;try{sessionStorage.removeItem('grill_mot')}catch(e){}motLogin()}
-async function motLogin(){go('mot');const r=await api('/moto/lista'),L=r.ok?r.d.motos:[];
- $('motbody').innerHTML=L.length?`<div class="sec"><h5>Entrar</h5><div class="fg"><label>Quem é você?</label><select id="mo-id">${L.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></div><div class="fg"><label>PIN</label><input id="mo-pin" type="password" autocomplete="off"></div><div id="mo-m" style="font-size:12px;color:#e0372b;min-height:16px"></div><button class="go full" id="mo-ok">Entrar</button></div>`:'<div class="sec"><p style="color:var(--muted)">Nenhum entregador cadastrado. Peça para a loja cadastrar você no painel.</p></div>';
- const ok=$('mo-ok');if(ok){const f=async()=>{ok.disabled=true;const x=await api('/moto/login',{m:'POST',b:{id:$('mo-id').value,pin:$('mo-pin').value}});ok.disabled=false;if(!x.ok){$('mo-m').textContent=x.d.erro||'Não foi possível entrar.';return}MT=x.d.token;try{sessionStorage.setItem('grill_mot',MT)}catch(e){}motLoad()};ok.onclick=f;$('mo-pin').onkeydown=e=>{if(e.key=='Enter')f()}}}
-let _mb=false;
+/* ---- mapas (Leaflet + OpenStreetMap, grátis, sem chave) ---- */
+let LF=null;
+function loadLeaflet(){if(window.L)return Promise.resolve();if(LF)return LF;
+ LF=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+  const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=ok;sc.onerror=()=>{LF=null;no(new Error('mapa'))};document.head.appendChild(sc)});return LF}
+const icone=e=>L.divIcon({html:'<div style="font-size:26px;line-height:26px;filter:drop-shadow(0 1px 2px #000)">'+e+'</div>',className:'',iconSize:[26,26],iconAnchor:[13,13]});
+function novoMapa(el){const m=L.map(el).setView([-22.9,-43.2],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);return m}
+const kmEntre=(a,b,c,d)=>{const t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const ha=ts=>{const s=Math.round((Date.now()-ts)/1000);return s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h'};
+const urlNav=(o,app)=>{const d=o.dest,end=[o.rua+' '+o.num,o.bairro,o.cep].filter(Boolean).join(', ');
+ if(app=='waze')return d?'https://waze.com/ul?ll='+d.lat+','+d.lng+'&navigate=yes':'https://waze.com/ul?q='+encodeURIComponent(end)+'&navigate=yes';
+ return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+(d?d.lat+','+d.lng:encodeURIComponent(end))};
+/* mapa do cliente: aparece quando o pedido saiu para entrega */
+let CMAP=null,CMK={};
+async function mapaCliente(o){const box=$('trk-mapbox');if(!box)return;const ver=o.status=='saiu'&&(o.loc||o.dest);box.style.display=ver?'block':'none';if(!ver)return;
+ try{await loadLeaflet()}catch(e){box.style.display='none';return}
+ if(!CMAP||!document.body.contains(CMAP.getContainer())){CMAP=novoMapa($('trk-map'));CMK={};CMAP._fit=0}
+ CMAP.invalidateSize();const pts=[];
+ if(o.dest){const q=[o.dest.lat,o.dest.lng];if(!CMK.d)CMK.d=L.marker(q,{icon:icone('🏠')}).addTo(CMAP).bindTooltip('Seu endereço');pts.push(q)}
+ if(o.loc){const q=[o.loc.lat,o.loc.lng];if(!CMK.m)CMK.m=L.marker(q,{icon:icone('🏍')}).addTo(CMAP).bindTooltip('Entregador');else CMK.m.setLatLng(q);pts.push(q)}
+ if(pts.length&&!CMAP._fit){CMAP.fitBounds(pts,{padding:[30,30],maxZoom:16});CMAP._fit=1}
+ const e=$('trk-eta');if(o.loc&&o.dest){const km=kmEntre(o.loc.lat,o.loc.lng,o.dest.lat,o.dest.lng),min=Math.max(1,Math.round(km/20*60));
+  e.innerHTML=`🏍 ${esc(o.moto||'Entregador')} está a <b>${km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km'}</b> de você · chega em cerca de <b>${min} min</b> <span style="color:var(--muted)">(posição de ${ha(o.loc.t)} atrás)</span>`;
+  if(CMK.m&&pts.length==2&&kmEntre(o.loc.lat,o.loc.lng,o.dest.lat,o.dest.lng)<80)CMAP.fitBounds(pts,{padding:[40,40],maxZoom:16,animate:false})}
+ else e.textContent=o.loc?'O entregador saiu com o seu pedido.':'O entregador saiu com o seu pedido. Aguardando a localização dele…'}
+/* painel: mapa ao vivo dos entregadores */
+let PMAP=null,PMK={};
+function pMapa(){return`<div class="sec"><h5>🗺 Entregadores ao vivo</h5><div id="pmap" style="height:440px;border-radius:12px;overflow:hidden;background:#111"></div><div id="pmap-l" style="margin-top:10px"></div></div><div class="warn">O mapa atualiza sozinho. O entregador só aparece se estiver com o app aberto e o GPS ligado. Posições com mais de 30 minutos somem.</div>`}
+async function loadMapa(){if(PT!='map'||!ADM||!$('pmap'))return;const r=await api('/admin/motos/pos',{tok:ADM});if(r.s==401)return admOut();if(!r.ok)return;
+ try{await loadLeaflet()}catch(e){$('pmap').innerHTML='<p style="padding:20px;color:var(--muted)">Não consegui carregar o mapa. Confira a internet.</p>';return}
+ if(!$('pmap'))return;if(!PMAP||!document.body.contains(PMAP.getContainer())){PMAP=novoMapa($('pmap'));PMK={};PMAP._fit=0}
+ PMAP.invalidateSize();const vivos={},pts=[];
+ const pino=(k,q,em,tip)=>{vivos[k]=1;if(PMK[k]){PMK[k].setLatLng(q);PMK[k].setTooltipContent(tip)}else PMK[k]=L.marker(q,{icon:icone(em)}).addTo(PMAP).bindTooltip(tip);pts.push(q)};
+ r.d.motos.forEach(m=>{if(m.pos)pino('m'+m.id,[m.pos.lat,m.pos.lng],'🏍',m.nome+' · há '+ha(m.pos.t));
+  m.pedidos.forEach(o=>{if(o.dest){pino('p'+o.n,[o.dest.lat,o.dest.lng],'🏠','#'+o.n+' '+o.nome+' · '+o.rua+', '+o.num);
+   const lk='l'+o.n;if(m.pos&&o.status=='saiu'){const ln=[[m.pos.lat,m.pos.lng],[o.dest.lat,o.dest.lng]];vivos[lk]=1;if(PMK[lk])PMK[lk].setLatLngs(ln);else PMK[lk]=L.polyline(ln,{color:'#f2b32a',weight:3,dashArray:'6 8'}).addTo(PMAP)}}})});
+ r.d.semMoto.forEach(o=>{if(o.dest)pino('s'+o.n,[o.dest.lat,o.dest.lng],'📦','#'+o.n+' '+o.nome+' (sem entregador)')});
+ Object.keys(PMK).forEach(k=>{if(!vivos[k]){PMAP.removeLayer(PMK[k]);delete PMK[k]}});
+ if(pts.length&&!PMAP._fit){PMAP.fitBounds(pts,{padding:[40,40],maxZoom:15});PMAP._fit=1}
+ $('pmap-l').innerHTML=r.d.motos.map(m=>`<div class="rowc" style="align-items:flex-start"><div><b>🏍 ${esc(m.nome)}</b><div style="font-size:12px;color:var(--muted)">${m.pos?'GPS há '+ha(m.pos.t)+(m.pos.vel!=null?' · '+m.pos.vel+' km/h':''):'sem GPS no momento'}</div>${m.pedidos.map(o=>`<div style="font-size:12.5px;margin-top:3px">#${o.n} ${esc(o.nome)} · ${esc(o.rua)}, ${esc(o.num)} <span style="color:${o.status=='saiu'?'#6fb3ff':'var(--gold)'}">${o.status=='saiu'?'em rota':'pronto'}</span>${o.dest?'':' <span style="color:#e0372b">(endereço sem ponto no mapa)</span>'}</div>`).join('')||'<div style="font-size:12px;color:var(--muted)">sem entregas agora</div>'}</div></div>`).join('')+(r.d.semMoto.length?`<div class="rowc"><div><b>📦 Sem entregador</b>${r.d.semMoto.map(o=>`<div style="font-size:12.5px">#${o.n} ${esc(o.nome)} · ${esc(o.rua)}, ${esc(o.num)}</div>`).join('')}</div></div>`:'')||'<p style="color:var(--muted)">Nenhum entregador cadastrado.</p>'}
+
+/* ---- tela / app do entregador (/?entregador) ---- */
+let MT=LS.get('grill_mot',null);
+let GW=null,GPOS=null,GATIVO=false,GERR='',WL=null,_gs=null,GCODE=0;
+const nativo=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.BackgroundGeolocation;
+function gpsLigar(){if(GW!==null||!MT)return;
+ const onPos=(la,lo,ac,vel)=>{const prim=!GPOS;GPOS={lat:la,lng:lo,acc:ac,vel:vel,t:Date.now()};GERR='';gpsUI();if(prim){gpsEnviar();if(window._motL)motMapa(window._motL);if(cur()=='mot'&&MT)motLoad()}};
+ const bg=nativo();
+ if(bg){GW=-1;bg.addWatcher({backgroundMessage:'Compartilhando sua localização com a loja durante as entregas.',backgroundTitle:'Shogatsu Grill · Entregas',requestPermissions:true,stale:false,distanceFilter:8},(l,e)=>{
+   if(e){GERR=e.code=='NOT_AUTHORIZED'?'Permita a localização "o tempo todo" para o app.':'GPS: '+(e.message||e.code);if(e.code=='NOT_AUTHORIZED'&&confirm('Para mostrar a moto no mapa, permita a localização o tempo todo. Abrir as configurações?'))bg.openSettings();gpsUI();return}
+   if(l)onPos(l.latitude,l.longitude,l.accuracy,l.speed)}).then(id=>{GW=id}).catch(e=>{GW=null;GERR='GPS indisponível: '+e.message;gpsUI()})}
+ else if(navigator.geolocation){GW=navigator.geolocation.watchPosition(p=>onPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed),e=>{GERR=e.code==1?'Libere a localização do navegador para este site.':'GPS sem sinal.';gpsUI()},{enableHighAccuracy:true,maximumAge:4000,timeout:25000})}
+ else{GERR='Este aparelho não tem GPS no navegador.';gpsUI()}
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{WL=w}).catch(()=>{})}catch(e){}
+ clearInterval(_gs);_gs=setInterval(gpsEnviar,8000)}
+function gpsDesligar(){const bg=nativo();try{if(bg&&GW!==null&&GW!==-1)bg.removeWatcher({id:GW});else if(GW!==null&&GW!==-1)navigator.geolocation.clearWatch(GW)}catch(e){}GW=null;GPOS=null;clearInterval(_gs);try{WL&&WL.release()}catch(e){}WL=null}
+async function gpsEnviar(){if(!MT||!GPOS||!GATIVO||Date.now()-GPOS.t>120000)return;const r=await api('/moto/pos',{m:'POST',tok:MT,b:{lat:GPOS.lat,lng:GPOS.lng,acc:GPOS.acc,vel:GPOS.vel}});if(r.s==401)motSair();else if(r.ok){GCODE=Date.now();gpsUI()}}
+function gpsUI(){const e=$('gps-st');if(!e)return;
+ e.innerHTML=GERR?`<span style="color:#e0372b">📡 ${esc(GERR)}</span>`:!GPOS?'📡 Procurando sinal de GPS…':GATIVO?`<span style="color:#6fcf8f">📡 Compartilhando a localização</span> <span style="color:var(--muted)">· precisão ${Math.round(GPOS.acc||0)} m${GCODE?' · enviado há '+ha(GCODE):''}</span>`:'📡 GPS ligado. Vai compartilhar quando houver entrega pronta ou em rota.'}
+function motSair(){MT=null;LS.set('grill_mot',null);gpsDesligar();motLogin()}
+async function motLogin(){go('mot');const r=await api('/moto/lista'),L_=r.ok?r.d.motos:[];
+ $('motbody').innerHTML=L_.length?`<div class="sec"><h5>Entrar</h5><div class="fg"><label>Quem é você?</label><select id="mo-id">${L_.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></div><div class="fg"><label>PIN</label><input id="mo-pin" type="password" autocomplete="off"></div><div id="mo-m" style="font-size:12px;color:#e0372b;min-height:16px"></div><button class="go full" id="mo-ok">Entrar</button></div>`:'<div class="sec"><p style="color:var(--muted)">Nenhum entregador cadastrado. Peça para a loja cadastrar você no painel.</p></div>';
+ const ok=$('mo-ok');if(ok){const f=async()=>{ok.disabled=true;const x=await api('/moto/login',{m:'POST',b:{id:$('mo-id').value,pin:$('mo-pin').value}});ok.disabled=false;if(!x.ok){$('mo-m').textContent=x.d.erro||'Não foi possível entrar.';return}MT=x.d.token;LS.set('grill_mot',MT);motLoad()};ok.onclick=f;$('mo-pin').onkeydown=e=>{if(e.key=='Enter')f()}}}
+let MMAP=null,MMK={},_mb=false,GEOT={},MFIT=0;
+function motShell(nome){$('motbody').innerHTML=`<div class="sec" style="margin-bottom:8px"><h5>Olá, ${esc(nome)}</h5><div id="gps-st" style="font-size:12.5px"></div></div><div style="padding:0 14px"><div id="mmapbox" style="display:none"><div id="mmap" style="height:230px;border-radius:12px;overflow:hidden;background:#111"></div><button class="go ghost full" id="mfit" style="margin:6px 0 4px">🎯 Centralizar mapa</button></div><div id="mlist"></div><button class="go ghost full" onclick="motSair()" style="margin-top:10px">Sair</button></div>`;MMAP=null;MMK={};MFIT=0;$('mfit').onclick=()=>{MFIT=0;motMapa(window._motL||[])};gpsUI()}
+async function motMapa(L2){const box=$('mmapbox');if(!box)return;const ativos=L2.filter(o=>['pronto','saiu'].includes(o.status)&&o.dest);box.style.display=ativos.length||GPOS?'block':'none';if(!(ativos.length||GPOS))return;
+ try{await loadLeaflet()}catch(e){box.style.display='none';return}
+ if(!MMAP||!document.body.contains(MMAP.getContainer())){MMAP=novoMapa($('mmap'));MMK={};MFIT=0}
+ MMAP.invalidateSize();const pts=[],vivos={};
+ const pino=(k,q,em,tip)=>{vivos[k]=1;if(MMK[k])MMK[k].setLatLng(q);else MMK[k]=L.marker(q,{icon:icone(em)}).addTo(MMAP).bindTooltip(tip);pts.push(q)};
+ if(GPOS)pino('eu',[GPOS.lat,GPOS.lng],'🏍','Você');
+ ativos.forEach(o=>pino('p'+o.n,[o.dest.lat,o.dest.lng],'🏠','#'+o.n+' '+o.nome));
+ Object.keys(MMK).forEach(k=>{if(!vivos[k]){MMAP.removeLayer(MMK[k]);delete MMK[k]}});
+ if(pts.length&&!MFIT){MMAP.fitBounds(pts,{padding:[30,30],maxZoom:16});MFIT=1}}
+async function geoDestino(o){if(o.dest||GEOT[o.n]||!MT)return;GEOT[o.n]=1;
+ try{let cid='';const c=(o.cep||'').replace(/\D/g,'');if(c.length==8){const v=await fetch('https://viacep.com.br/ws/'+c+'/json/').then(r=>r.json());if(v&&!v.erro)cid=v.localidade+', '+v.uf}
+  const q=[o.rua+' '+o.num,o.bairro,cid,'Brasil'].filter(Boolean).join(', '),g=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q='+encodeURIComponent(q)).then(r=>r.json());
+  if(g&&g[0]){await api('/moto/pedido/'+o.n+'/dest',{m:'POST',tok:MT,b:{lat:+g[0].lat,lng:+g[0].lon}});motLoad()}}catch(e){}}
 async function motLoad(){if(!MT)return motLogin();if(cur()!='mot')go('mot');if(_mb)return;_mb=true;
- try{const r=await api('/moto/pedidos',{tok:MT});if(r.s==401){motSair();return}if(!r.ok)return;const L=r.d.pedidos;
-  const ed=document.activeElement&&document.activeElement.tagName=='BUTTON';
-  $('motbody').innerHTML=`<div class="sec" style="margin-bottom:0"><h5>Olá, ${esc(r.d.nome)}</h5><p style="font-size:12px;color:var(--muted)">Atualiza sozinho. Você vê só as entregas que a loja passou para você.</p></div><div style="padding:0 14px">`+(L.length?L.map(o=>{const mapa='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.rua+' '+o.num+', '+o.bairro),stt={novo:'Aguardando a loja',aceito:'Aguardando a cozinha',preparo:'Em preparo',pronto:'Pronto para sair',saiu:'Em rota',entregue:'Entregue ✓'}[o.status]||o.status;
-   return`<div class="mb"><h4>#${o.n} · ${esc(o.nome)} <span style="font-size:12px;color:var(--gold)">${stt}</span></h4><div class="ad">${esc(o.rua)}, ${esc(o.num)}${o.comp?' ('+esc(o.comp)+')':''}<br>${esc(o.bairro)}<br>${o.itens.map(esc).join(' · ')}${o.obs?'<br><b>Obs:</b> '+esc(o.obs):''}<br><b>${o.pg=='Dinheiro'?'Cobrar '+R(o.total)+(o.troco?' (troco para '+esc(o.troco)+')':''):o.pg+' · '+R(o.total)+' (já pago/maquininha)'}</b></div>
-   <div class="ac"><a class="go ghost" target="_blank" rel="noopener" href="${mapa}">📍 Mapa</a><a class="go ghost" href="tel:${o.tel}">📞 Ligar</a><a class="go ghost" target="_blank" rel="noopener" href="https://wa.me/55${o.tel}">💬 WhatsApp</a>
-   ${o.status=='pronto'?`<button class="go" data-n="${o.n}" data-s="saiu">🛵 Saí para entrega</button>`:o.status=='saiu'?`<button class="go" data-n="${o.n}" data-s="entregue">✅ Entregue</button>`:''}</div></div>`}).join(''):'<div class="ok" style="padding:30px 0"><div class="big">🏍</div><p style="color:var(--muted)">Nenhuma entrega no momento.</p></div>')+'</div><div style="padding:0 14px"><button class="go ghost full" onclick="motSair()">Sair</button></div>';
-  $('motbody').querySelectorAll('button[data-s]').forEach(b=>b.onclick=async()=>{b.disabled=true;const x=await api('/moto/pedido/'+b.dataset.n+'/status',{m:'POST',tok:MT,b:{status:b.dataset.s}});if(!x.ok)alert(x.d.erro||'Não foi possível atualizar.');_mb=false;motLoad()})
+ try{const r=await api('/moto/pedidos',{tok:MT});if(r.s==401){motSair();return}if(!r.ok)return;const L2=r.d.pedidos;window._motL=L2;
+  if(!$('mlist'))motShell(r.d.nome);
+  GATIVO=L2.some(o=>['pronto','saiu'].includes(o.status));gpsLigar();gpsUI();gpsEnviar();
+  const stt={novo:'Aguardando a loja',aceito:'Aguardando a cozinha',preparo:'Em preparo',pronto:'Pronto para sair',saiu:'Em rota',entregue:'Entregue ✓'};
+  $('mlist').innerHTML=L2.length?L2.map(o=>{const nav=['pronto','saiu'].includes(o.status);
+   return`<div class="mb"><h4>#${o.n} · ${esc(o.nome)} <span style="font-size:12px;color:var(--gold)">${stt[o.status]||o.status}</span></h4><div class="ad"><b>${esc(o.rua)}, ${esc(o.num)}</b>${o.comp?' ('+esc(o.comp)+')':''}<br>${esc(o.bairro)}${o.cep?' · CEP '+esc(o.cep.length==8?o.cep.slice(0,5)+'-'+o.cep.slice(5):o.cep):''}<br>👤 ${esc(o.nome)} · 📞 ${esc(o.tel)}<br>${o.itens.map(esc).join(' · ')}${o.obs?'<br><b>Obs:</b> '+esc(o.obs):''}<br><b>${o.pg=='Dinheiro'?'💵 Cobrar '+R(o.total)+(o.troco?' (troco para '+esc(o.troco)+')':''):'💳 '+o.pg+' · '+R(o.total)+' (já pago/maquininha)'}</b>${o.dest&&GPOS?`<br>📏 ${kmEntre(GPOS.lat,GPOS.lng,o.dest.lat,o.dest.lng).toFixed(1).replace('.',',')} km em linha reta`:''}${o.dest?'':'<br><span style="color:#e0372b;font-size:12px">Procurando o ponto no mapa…</span>'}</div>
+   <div class="ac">${nav?`<a class="go" target="_blank" rel="noopener" href="${urlNav(o,'waze')}">🧭 Waze</a><a class="go" target="_blank" rel="noopener" href="${urlNav(o,'google')}">📍 Google Maps</a>`:''}<a class="go ghost" href="tel:${o.tel}">📞 Ligar</a><a class="go ghost" target="_blank" rel="noopener" href="https://wa.me/55${o.tel}">💬 WhatsApp</a>
+   ${o.status=='pronto'?`<button class="go" data-n="${o.n}" data-s="saiu">🛵 Saí para entrega</button>`:o.status=='saiu'?`<button class="go" data-n="${o.n}" data-s="entregue">✅ Entregue</button>`:''}</div></div>`}).join(''):'<div class="ok" style="padding:30px 0"><div class="big">🏍</div><p style="color:var(--muted)">Nenhuma entrega no momento.</p></div>';
+  $('mlist').querySelectorAll('button[data-s]').forEach(b=>b.onclick=async()=>{b.disabled=true;const x=await api('/moto/pedido/'+b.dataset.n+'/status',{m:'POST',tok:MT,b:{status:b.dataset.s}});if(!x.ok)alert(x.d.erro||'Não foi possível atualizar.');_mb=false;motLoad()});
+  motMapa(L2);L2.filter(o=>['pronto','saiu'].includes(o.status)&&!o.dest).slice(0,1).forEach(geoDestino)
  }finally{_mb=false}}
 setInterval(()=>{if(!document.hidden&&cur()=='mot'&&MT)motLoad()},6000);
-applyCfg();loadPublic();if(/[?&]entregador/.test(location.search)){MT?motLoad():motLogin()}if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur()=='mot'&&MT){motLoad();try{if(navigator.wakeLock&&GW!==null)navigator.wakeLock.request('screen').then(w=>{WL=w}).catch(()=>{})}catch(e){}}});
+applyCfg();loadPublic();if(/[?&]entregador/.test(location.search)){const mf=document.createElement('link');mf.rel='manifest';mf.href='/entregador.webmanifest';document.head.appendChild(mf);document.title='Entregas · Shogatsu Grill';MT?motLoad():motLogin()}if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
 </script></body></html>
