@@ -186,7 +186,18 @@ function limparCfg(b, atual) {
 }
 const saveCfg = (env, c) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('cfg',?)").bind(JSON.stringify(c)).run();
 
-function descItem(i) { return i.q + 'x ' + i.nome + (i.op && i.op.length ? ' (' + i.op.map(x => x.o.join(', ')).join('; ') + ')' : ''); }
+/* linhas de opções de um item: escolha única => "Grupo: opção" (uma vez só); adicionais pagos => "+ Bacon extra (+R$ 5,00)" */
+const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+function opLinhas(i) {
+  const L = [];
+  for (const x of (i.op || [])) {
+    const nomes = [...new Set(x.o)], pr = n => { const k = x.o.indexOf(n), v = x.p && x.p[k]; return v > 0 ? ' (+' + brl(v) + ')' : ''; };
+    if (x.t === 'um') L.push(x.g + ': ' + nomes.map(n => n + pr(n)).join(', '));
+    else for (const n of nomes) { const a = pr(n); L.push(a ? '+ ' + n + a : n); }
+  }
+  return L;
+}
+function descItem(i) { const l = opLinhas(i); return i.q + 'x ' + i.nome + (l.length ? ' (' + l.join('; ') + ')' : ''); }
 function precoItem(cfg, nome) {
   const o = cfg.itens[nome] || {};
   return { preco: o.preco > 0 ? o.preco : CATALOGO[nome], disp: o.disp !== false };
@@ -280,7 +291,7 @@ async function criarPedido(env, req) {
       if (g.tipo === 'um' && nomes.length > 1) return err('Só uma opção em "' + g.nome + '".');
       if (g.max > 0 && nomes.length > g.max) return err('No máximo ' + g.max + ' opções em "' + g.nome + '".');
       for (const nn of nomes) { const o_ = g.ops.find(x => x.n === nn); if (!o_) return err('Opção inválida em "' + g.nome + '".'); extra += o_.p; esc.push(nn); }
-      if (nomes.length) op.push({ g: g.nome, o: nomes });
+      if (nomes.length) op.push({ g: g.nome, t: g.tipo, o: nomes, p: nomes.map(nn => g.ops.find(x => x.n === nn).p) });
     }
     const un = r2(p.preco + extra);
     itens.push({ nome: nm, q, preco: un, ...(op.length ? { op } : {}) }); sub += q * un;
@@ -438,7 +449,7 @@ function ticketTexto(o, nome, cols, link) {
   const L = [], R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ','), ln = (a, b) => a + ' '.repeat(Math.max(1, cols - a.length - String(b).length)) + b;
   const dt = new Date(o.t - 3 * 3600000).toISOString(), hora = dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ' + dt.slice(11, 16);
   L.push('='.repeat(cols), String(nome).toUpperCase(), '='.repeat(cols), 'PEDIDO #' + o.n, hora, o.modo === 'entrega' ? 'ENTREGA' : 'RETIRADA', '-'.repeat(cols));
-  for (const i of o.itens) { L.push(ln(i.q + 'x ' + i.nome, R(i.q * i.preco))); for (const x of (i.op || [])) for (const v of x.o) L.push('   + ' + v); }
+  for (const i of o.itens) { L.push(ln(i.q + 'x ' + i.nome, R(i.q * i.preco))); for (const t of opLinhas(i)) L.push('   ' + (t.startsWith('+ ') || t.includes(': ') ? '' : '* ') + t); }
   L.push('-'.repeat(cols), ln('Subtotal', R(o.sub)));
   if (o.desc) L.push(ln('Descontos', '-' + R(o.desc)));
   if (o.modo === 'entrega') L.push(ln('Entrega', R(o.fee)));
@@ -522,7 +533,7 @@ async function motoApi(env, req, path, method) {
   const m = (await motos(env)).find(x => x.id === t.s);
   if (!m || m.h.slice(0, 10) !== t.h) return err('Sessão expirada. Entre de novo.', 401);
   const cfgM = await getCfg(env);
-  const dadosMoto = o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, fee: o.fee, obs: o.obs, itens: o.itens.map(descItem), itensD: o.itens.map(i => ({ q: i.q, nome: i.nome, ops: (i.op || []).flatMap(x => x.o) })), t: o.t, moto: o.moto || '', motoNome: o.motoNome || '' });
+  const dadosMoto = o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, fee: o.fee, obs: o.obs, itens: o.itens.map(descItem), itensD: o.itens.map(i => ({ q: i.q, nome: i.nome, ops: opLinhas(i) })), t: o.t, moto: o.moto || '', motoNome: o.motoNome || '' });
   const lojaM = cfgM.ent.lat && cfgM.ent.lng ? { lat: cfgM.ent.lat, lng: cfgM.ent.lng, end: cfgM.ent.endLoja || '', nome: cfgM.theme.nome } : null;
   if (path === '/moto/pedidos' && method === 'GET') {
     const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
