@@ -353,7 +353,7 @@ async function acompanhar(env, req, n) {
   const d = JSON.parse(r.dados);
   let loc = null;
   if (r.status === 'saiu' && d.moto) { loc = await posMoto(env, d.moto); if (loc && Date.now() - loc.t > 10 * 60000) loc = null; }
-  return json({ n, status: r.status, modo: r.modo, chat: (d.chat || []).slice(-30), av: d.av || null, moto: d.motoNome || '', loc, dest: d.dest || null });
+  return json({ n, status: r.status, modo: r.modo, chat: (d.chat || []).slice(-30), av: d.av || null, moto: d.motoNome || '', loc, dest: d.dest || null, prev: d.prev || null });
 }
 const ENCERRADO = ['entregue', 'retirado', 'cancelado'];
 async function salvarDados(env, id, d) { await env.DB.prepare('UPDATE pedidos SET dados=? WHERE id=?').bind(JSON.stringify(d), id).run(); }
@@ -449,6 +449,7 @@ function ticketTexto(o, nome, cols, link) {
   const L = [], R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ','), ln = (a, b) => a + ' '.repeat(Math.max(1, cols - a.length - String(b).length)) + b;
   const dt = new Date(o.t - 3 * 3600000).toISOString(), hora = dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ' + dt.slice(11, 16);
   L.push('='.repeat(cols), String(nome).toUpperCase(), '='.repeat(cols), 'PEDIDO #' + o.n, hora, o.modo === 'entrega' ? 'ENTREGA' : 'RETIRADA', '-'.repeat(cols));
+  if (o.prev) { const p = new Date(o.prev - 3 * 3600000).toISOString().slice(11, 16); L.push('PREVISAO ' + (o.modo === 'entrega' ? 'DE ENTREGA' : 'DE RETIRADA') + ': ' + p, '-'.repeat(cols)); }
   for (const i of o.itens) { L.push(ln(i.q + 'x ' + i.nome, R(i.q * i.preco))); for (const t of opLinhas(i)) L.push('   ' + (t.startsWith('+ ') || t.includes(': ') ? '' : '* ') + t); }
   L.push('-'.repeat(cols), ln('Subtotal', R(o.sub)));
   if (o.desc) L.push(ln('Descontos', '-' + R(o.desc)));
@@ -656,11 +657,11 @@ function podeStaff(papel, path, method, body) {
   if (path.startsWith('/admin/equipe') || path === '/admin/pin') return false;
   if (papel === 'admin') return !(path === '/admin/pedidos' && method === 'DELETE');
   if (method === 'GET' && (path === '/admin/pedidos' || path === '/admin/cfg')) return true;
-  const mS = path.match(/^\/admin\/pedido\/\d+\/(status|moto|msg|visto|reimprimir|link)$/);
+  const mS = path.match(/^\/admin\/pedido\/\d+\/(status|moto|msg|visto|reimprimir|link|previsao)$/);
   if (!mS) return papel === 'caixa' && method === 'GET' && ['/admin/motos', '/admin/motos/pos', '/admin/relatorio'].includes(path);
   const a = mS[1], st = String((body && body.status) || '');
   if (papel === 'caixa') return true;
-  if (papel === 'cozinha') return a === 'reimprimir' || (a === 'status' && ['aceito', 'preparo', 'pronto'].includes(st));
+  if (papel === 'cozinha') return a === 'reimprimir' || a === 'previsao' || (a === 'status' && ['aceito', 'preparo', 'pronto'].includes(st));
   if (papel === 'garcom') return a === 'reimprimir' || a === 'visto' || (a === 'status' && ['entregue', 'retirado'].includes(st));
   return false;
 }
@@ -783,7 +784,7 @@ async function admin(env, req, path, method) {
   }
   mm = path.match(/^\/admin\/pedido\/(\d+)\/link$/);
   if (mm && method === 'GET') return json({ link: await linkEntrega(env, new URL(req.url).origin, +mm[1]) });
-  mm = path.match(/^\/admin\/pedido\/(\d+)\/(moto|msg|visto|reimprimir)$/);
+  mm = path.match(/^\/admin\/pedido\/(\d+)\/(moto|msg|visto|reimprimir|previsao)$/);
   if (mm && method === 'POST') {
     let b = {}; try { b = await req.json(); } catch (e) { }
     const id = +mm[1] - 1000, r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(id).first();
@@ -796,6 +797,12 @@ async function admin(env, req, path, method) {
       const txt = str(b.texto, 300); if (!txt) return err('Escreva a mensagem.');
       d.chat = d.chat || []; if (d.chat.length >= 60) return err('Limite de mensagens deste pedido atingido.');
       d.chat.push(['l', txt, Date.now()]); d.visto = Date.now();
+    } else if (mm[2] === 'previsao') {
+      if (b.limpar) delete d.prev;
+      else if (b.min !== undefined && Number.isFinite(+b.min) && +b.min >= 1 && +b.min <= 480) d.prev = Date.now() + Math.round(+b.min) * 60000;
+      else if (b.add !== undefined && Number.isFinite(+b.add) && d.prev) d.prev = Math.min(Date.now() + 480 * 60000, d.prev + Math.round(+b.add) * 60000);
+      else return err('Informe os minutos (1 a 480).');
+      if (b.imprimir && d.prev) delete d.pr;
     } else if (mm[2] === 'reimprimir') delete d.pr;
     else d.visto = Date.now();
     await salvarDados(env, id, d);
