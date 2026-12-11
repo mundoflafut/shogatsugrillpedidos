@@ -1129,16 +1129,19 @@ function mapaDesenha(){if(!MAPA||!POS)return;const vivos={},pts=[],ms=POS.motos.
  $('opmi').innerHTML=m?`<b>🏍 ${esc(m.nome)}</b><div style="color:#929292;font-size:12.5px;margin:3px 0 8px">${m.pos?(Date.now()-m.pos.t>120000?'⚠ Localização desatualizada · há '+ha(m.pos.t):'Última localização há '+ha(m.pos.t))+(m.pos.acc?' · precisão '+Math.round(m.pos.acc)+' m':''):'Sem GPS no momento'}</div>${m.pedidos.length?m.pedidos.map(o=>`<div style="padding:6px 0;border-top:1px solid #2a2a2a">#${o.n} ${esc(o.nome)} · ${ST[o.status][0]}<br><span style="color:#929292;font-size:12.5px">${esc(o.rua)}, ${esc(o.num)} · ${esc(o.bairro||'')}</span></div>`).join(''):'<span style="color:#929292">Sem entregas no momento.</span>'}`
   :`<b>${POS.motos.filter(x=>x.pos).length}</b> entregador(es) com GPS · <b>${POS.motos.reduce((a,x)=>a+x.pedidos.length,0)+POS.semMoto.length}</b> entrega(s) pendente(s)<div style="color:#929292;font-size:12.5px;margin-top:4px">Toque num entregador para ver as entregas dele.${POS.semMoto.length?' 📦 = sem entregador.':''}</div>`}
 if(tok)tela();else login()})();
-/* ---- modo pinça: zoom com 2 dedos; ao soltar, volta sozinho ao tamanho da tela (iPhone, Android, iPad) ---- */
-(function(){const vm=document.querySelector('meta[name=viewport]'),v=window.visualViewport;if(!vm||!v)return;
-const BASE='width=device-width,initial-scale=1,viewport-fit=cover',LIVRE=BASE+',minimum-scale=1,maximum-scale=5,user-scalable=yes',TRAVA=BASE+',minimum-scale=1,maximum-scale=1,user-scalable=no';
-vm.setAttribute('content',LIVRE);let down=0,busy=false,tent=0;
-const conta=e=>{down=e.touches?e.touches.length:0};
-['touchstart','touchmove','touchend','touchcancel'].forEach(n=>document.addEventListener(n,conta,{passive:true,capture:true}));
-function volta(){if(busy||tent>=4)return;tent++;busy=true;vm.setAttribute('content',TRAVA);
- requestAnimationFrame(()=>setTimeout(()=>{vm.setAttribute('content',LIVRE);try{window.scrollTo(window.scrollX,window.scrollY)}catch(e){}setTimeout(()=>{busy=false},250)},160))}
-/* confere a cada 300 ms: com zoom aplicado e nenhum dedo na tela, volta ao normal */
-setInterval(()=>{if(v.scale<=1.03)tent=0;else if(!busy&&down===0)volta()},300);
-v.addEventListener('resize',()=>{if(!busy&&down===0&&v.scale>1.03)setTimeout(()=>{if(down===0&&v.scale>1.03)volta()},250)});
-document.addEventListener('gestureend',()=>setTimeout(()=>{if(v.scale>1.03)volta()},250));})();
+/* ---- modo pinça: 2 dedos aumentam/diminuem a tela; ao soltar, volta sozinho ao tamanho normal (iPhone, Android, iPad) ---- */
+(function(){const vm=document.querySelector('meta[name=viewport]'),R=document.documentElement;
+if(vm)vm.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+let d0=0,s=1,ox=0,oy=0,on=false;
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+const livre=e=>e.target&&e.target.closest&&e.target.closest('.leaflet-container,textarea,input');
+function volta(){if(!on)return;on=false;d0=0;R.style.transition='transform .22s ease-out';R.style.transform='scale(1)';
+ setTimeout(()=>{R.style.transition='';R.style.transform='';R.style.transformOrigin='';R.style.willChange=''},260)}
+document.addEventListener('touchstart',e=>{if(e.touches.length===2&&!livre(e)){d0=dist(e.touches);s=1;on=true;R.style.transition='';
+ ox=(e.touches[0].pageX+e.touches[1].pageX)/2;oy=(e.touches[0].pageY+e.touches[1].pageY)/2;R.style.transformOrigin=ox+'px '+oy+'px';R.style.willChange='transform'}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(on&&e.touches.length===2&&d0){s=Math.max(.6,Math.min(3,dist(e.touches)/d0));R.style.transform='scale('+s+')';if(e.cancelable)e.preventDefault()}},{passive:false,capture:true});
+['touchend','touchcancel'].forEach(n=>document.addEventListener(n,e=>{if(on&&e.touches.length<2)volta()},{passive:true,capture:true}));
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+window.addEventListener('blur',volta);document.addEventListener('visibilitychange',volta);
+setInterval(()=>{if(on&&!d0)volta()},500);})();
 </script></body></html>
