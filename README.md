@@ -9,3 +9,5 @@ App de pedidos de hambúrgueres, massas e risottos, em uma única página (`inde
 Para ver: abra `index.html` no navegador ou publique como site estático (GitHub Pages, Render Static Site).
 
 > Mantenha este repositório **privado**. Troque o PIN do painel (Painel > Loja) antes de qualquer uso real.
+>
+> Grill no ar
