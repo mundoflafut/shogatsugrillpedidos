@@ -1,0 +1,13 @@
+{
+  "name": "shogatsugrillpedidos",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "grill-db", "database_id": "c8f3281b-176c-4b76-b390-ebd6bbb4277f" }
+  ]
+}
