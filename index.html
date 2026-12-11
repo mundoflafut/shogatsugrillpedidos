@@ -141,6 +141,8 @@ body{background:var(--bg)}
 .mb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;text-align:left}.mb h4{margin:0 0 4px;font-size:15px}.mb .ad{font-size:13px;line-height:1.5;color:#ddd}.mb .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mb .ac .go,.mb .ac a{flex:1;min-width:120px;text-align:center}
 .nb{display:inline-block;background:#e0372b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}
 .rowc{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
+.og{margin:14px 0 0}.oh{display:flex;justify-content:space-between;align-items:center;background:#1a1a1a;border-radius:10px;padding:9px 12px}.oh span{font-size:11px;color:var(--muted)}.oh .ob{background:var(--gold);color:#000;padding:2px 8px;border-radius:8px;font-weight:700}.oo{display:flex;justify-content:space-between;align-items:center;padding:11px 6px;border-bottom:1px solid #222;font-size:14px;cursor:pointer}.oo i{font-style:normal;color:var(--gold);font-size:12.5px;margin-left:6px}.oo input{width:20px;height:20px;accent-color:#f2b32a}.oe{color:#e0372b;font-size:12.5px;padding:6px}
+.gcard{background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:12px;margin-bottom:12px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips span{border:1px solid #333;border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}.chips span.on{background:var(--gold);color:#000;border-color:var(--gold)}
 </style></head><body><div id="app">
 
 <div class="scr on" id="home">
@@ -212,8 +214,13 @@ const REC={
 const IMG=(x,c)=>x[3]?`<img class="${c}" src="img/${x[3]}">`:`<div class="${c} noimg">🍚</div>`;
 const Q={};let tab='b',det=null,dtab='i',modo='entrega',pg='PIX',last='home';
 const $=i=>document.getElementById(i),R=v=>'R$ '+v.toFixed(2).replace('.',',');
-const all=()=>Object.keys(Q).filter(k=>Q[k]>0).map(k=>({k,x:D[k[0]][+k.slice(1)],q:Q[k]}));
-const sub=()=>all().reduce((a,o)=>a+o.q*o.x[2],0),cnt=()=>all().reduce((a,o)=>a+o.q,0);
+const OPT={};
+const gDe=n=>(CFG.grupos||[]).filter(g=>(g.itens||[]).includes(n));
+const kb=k=>k.split('|')[0];
+const txOp=o=>(o||[]).map(g=>g.o.map(v=>v.n).join(', ')).filter(Boolean).join(' · ');
+const qtd=k=>Object.keys(Q).filter(z=>z==k||z.startsWith(k+'|')).reduce((a,z)=>a+(Q[z]||0),0);
+const all=()=>Object.keys(Q).filter(k=>Q[k]>0).map(k=>{const b=kb(k),x=D[b[0]][+b.slice(1)],o=OPT[k]||[];return{k,x,q:Q[k],o,u:+(x[2]+o.reduce((a,g)=>a+g.o.reduce((t,v)=>t+v.p,0),0)).toFixed(2)}});
+const sub=()=>all().reduce((a,o)=>a+o.q*o.u,0),cnt=()=>all().reduce((a,o)=>a+o.q,0);
 function go(s){if(s=='acct')drawAcct();if(s=='chk')prefill();document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==s));window.scrollTo(0,0);if(s=='cart')drawCart();if(s=='chk'){drawFid();drawSum('chksum')}upd(s)}
 function upd(s){document.querySelectorAll('.cn').forEach(e=>e.textContent=cnt());document.querySelectorAll('.tt').forEach(e=>e.textContent=R(sub()));
  $('fin').classList.toggle('on',(s||cur())=='menu'&&cnt()>0)}
@@ -221,18 +228,36 @@ function cur(){return document.querySelector('.scr.on').id}
 function menu(t){tab=t;go('menu');draw()}
 function draw(){document.querySelectorAll('.tabs span').forEach(e=>e.classList.toggle('on',e.dataset.t==tab));const L=$('list');L.innerHTML='';
 D[tab].forEach((x,i)=>{const k=tab+i,d=document.createElement('div');d.className='it'+(x.off?' off':'');
-d.innerHTML=`${IMG(x,'im')}<div class="bd"><h4>${x[0]}</h4><p>${x[1]}</p><div class="ft"><span class="pr">${R(x[2])}</span><span class="q"><i class="m">−</i>${Q[k]||0}<i class="p">+</i></span></div>${REC[x[0]]?'<div class="hint">Toque para ver ingredientes e receita</div>':''}</div>`;
-d.querySelector('.m').onclick=e=>{e.stopPropagation();if(Q[k]>0){Q[k]--;draw()}};d.querySelector('.p').onclick=e=>{e.stopPropagation();if(x.off)return;Q[k]=(Q[k]||0)+1;draw()};
-if(REC[x[0]])d.onclick=()=>{det=[tab,i];dtab='i';sheet()};L.appendChild(d)});upd('menu')}
-function sheet(){const sh=$('sh'),b=$('sheet');if(!det){sh.classList.remove('on');return}
+d.innerHTML=`${IMG(x,'im')}<div class="bd"><h4>${x[0]}</h4><p>${x[1]}</p><div class="ft"><span class="pr">${R(x[2])}</span><span class="q"><i class="m">−</i>${qtd(k)}<i class="p">+</i></span></div>${gDe(x[0]).length?'<div class="hint" style="color:var(--gold)">Personalize: ponto, retirar, adicionais</div>':''}${REC[x[0]]?'<div class="hint">Toque para ver ingredientes e receita</div>':''}</div>`;
+d.querySelector('.m').onclick=e=>{e.stopPropagation();const ks=Object.keys(Q).filter(z=>(z==k||z.startsWith(k+'|'))&&Q[z]>0);if(ks.length){Q[ks[ks.length-1]]--;draw()}};d.querySelector('.p').onclick=e=>{e.stopPropagation();if(x.off)return;if(gDe(x[0]).length){optSheet(tab,i);return}Q[k]=(Q[k]||0)+1;draw()};
+if(gDe(x[0]).length)d.onclick=()=>{if(!x.off)optSheet(tab,i)};else if(REC[x[0]])d.onclick=()=>{det=[tab,i];dtab='i';sheet()};L.appendChild(d)});upd('menu')}
+/* folha de opções (estilo iFood) */
+function optSheet(t,i){const x=D[t][i],gs=gDe(x[0]),sh=$('sh'),b=$('sheet'),base=t+i,SEL={};det=null;sh.classList.add('on');
+ const total=()=>x[2]+gs.reduce((a,g)=>a+(SEL[g.id]||[]).reduce((c,n)=>c+((g.ops.find(o=>o.n==n)||{}).p||0),0),0);
+ const pri=p=>p>0?'+ '+R(p):'';
+ b.innerHTML=`${x[3]?`<img src="img/${x[3]}">`:'<div class="noimg" style="height:90px;border-radius:22px 22px 0 0;font-size:44px">🍽️</div>'}<div class="x" id="cx">✕</div><div class="sb"><h3>${esc(x[0])}</h3><p>${esc(x[1])}</p>${gs.map(g=>`<div class="og" data-g="${g.id}"><div class="oh"><b>${esc(g.nome)}</b><span class="${g.obrig?'ob':''}">${g.obrig?'Obrigatório':'Opcional'}${g.tipo=='mais'&&g.max>0?' · até '+g.max:''}</span></div>${g.ops.map(o=>`<label class="oo"><span>${esc(o.n)} <i>${pri(o.p)}</i></span><input type="${g.tipo=='um'?'radio':'checkbox'}" name="og-${g.id}" value="${esc(o.n)}"></label>`).join('')}<div class="oe" style="display:none"></div></div>`).join('')}<button class="go full" id="ab" style="margin-top:14px"></button></div>`;
+ const bt=b.querySelector('#ab'),pt=()=>{bt.textContent='Adicionar · '+R(total())};pt();
+ b.querySelector('#cx').onclick=()=>{sh.classList.remove('on')};
+ b.querySelectorAll('.og').forEach(el=>{const g=gs.find(z=>z.id==el.dataset.g);el.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{
+  SEL[g.id]=[...el.querySelectorAll('input:checked')].map(z=>z.value);
+  if(g.tipo=='mais'&&g.max>0){const cheio=SEL[g.id].length>=g.max;el.querySelectorAll('input:not(:checked)').forEach(z=>z.disabled=cheio)}
+  el.querySelector('.oe').style.display='none';pt()})});
+ bt.onclick=()=>{let bad=false;
+  gs.forEach(g=>{const el=b.querySelector(`.og[data-g="${g.id}"]`),e=el.querySelector('.oe');if(g.obrig&&!(SEL[g.id]||[]).length){e.textContent='Escolha uma opção';e.style.display='block';if(!bad)el.scrollIntoView({block:'center'});bad=true}});
+  if(bad)return;
+  const sel=gs.filter(g=>(SEL[g.id]||[]).length).map(g=>({g:g.id,gn:g.nome,o:SEL[g.id].map(n=>({n,p:(g.ops.find(o=>o.n==n)||{}).p||0}))})),
+   key=base+'|'+sel.map(g=>g.g+':'+g.o.map(v=>v.n).join(',')).join(';');
+  OPT[key]=sel;Q[key]=(Q[key]||0)+1;sh.classList.remove('on');draw()}}
+let det0=null;
+function sheet(){const sh=$('sh'),b=$('sheet');if(!det){sh.classList.remove('on');return}det0=det;
 const x=D[det[0]][det[1]],r=REC[x[0]],k=det[0]+det[1];sh.classList.add('on');
 b.innerHTML=`${x[3]?`<img src="img/${x[3]}">`:'<div class="noimg" style="height:110px;border-radius:22px 22px 0 0;font-size:50px">🍚</div>'}<div class="x" id="cx">✕</div><div class="sb"><h3>${x[0]}</h3><p>${x[1]}</p><div class="st"><span data-d="i" class="${dtab=='i'?'on':''}">Ingredientes</span><span data-d="p" class="${dtab=='p'?'on':''}">Modo de preparo</span></div>${dtab=='i'?'<ul>'+r[0].map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="tag">Rende 2 porções (receita base)</div>':'<ol>'+r[1].map(t=>'<li>'+t+'</li>').join('')+'</ol><div class="tag">Ficha de cozinha (interna).</div>'}<button class="go full" id="ab" style="margin-top:14px">Adicionar · ${R(x[2])}</button></div>`;
-b.querySelector('#cx').onclick=()=>{det=null;sheet()};b.querySelectorAll('.st span').forEach(e=>e.onclick=()=>{dtab=e.dataset.d;sheet()});b.querySelector('#ab').onclick=()=>{if(x.off)return;Q[k]=(Q[k]||0)+1;det=null;sheet();draw()}}
+b.querySelector('#cx').onclick=()=>{det=null;sheet()};b.querySelectorAll('.st span').forEach(e=>e.onclick=()=>{dtab=e.dataset.d;sheet()});b.querySelector('#ab').onclick=()=>{if(x.off)return;det=null;sheet();if(gDe(x[0]).length){optSheet(det0[0],det0[1]);return}Q[k]=(Q[k]||0)+1;draw()}}
 $('sh').onclick=e=>{if(e.target.id=='sh'){det=null;sheet()}};
 document.querySelectorAll('.tabs span').forEach(e=>e.onclick=()=>{tab=e.dataset.t;draw()});
 function drawCart(){const a=all(),c=$('cartbody');
 if(!a.length){c.innerHTML='<div class="ok"><div class="big">🛒</div><p style="color:var(--muted)">Seu carrinho está vazio.</p><button class="go full" onclick="menu(\'b\')">Ver cardápio</button></div>';return}
-c.innerHTML='<div class="sec">'+a.map(o=>`<div class="ci">${IMG(o.x,'cim')}<div style="flex:1"><b>${o.x[0]}</b><div class="pr">${R(o.x[2]*o.q)}</div></div><span class="q"><i class="m" data-k="${o.k}">−</i>${o.q}<i class="p" data-k="${o.k}">+</i></span></div>`).join('')+'</div><div class="sec sum"><div><span>Subtotal</span><span>'+R(sub())+'</span></div></div><div style="padding:0 14px"><button class="go full" onclick="go(\'chk\')">Continuar · '+R(sub())+'</button><button class="go full" style="background:none;border:1.5px solid var(--gold2);color:var(--gold)" onclick="menu(tab)">Adicionar mais itens</button></div>';
+c.innerHTML='<div class="sec">'+a.map(o=>`<div class="ci">${IMG(o.x,'cim')}<div style="flex:1"><b>${o.x[0]}</b>${o.o.length?`<div style="font-size:12px;color:var(--muted);margin:2px 0">${esc(txOp(o.o))}</div>`:''}<div class="pr">${R(o.u*o.q)}</div></div><span class="q"><i class="m" data-k="${o.k}">−</i>${o.q}<i class="p" data-k="${o.k}">+</i></span></div>`).join('')+'</div><div class="sec sum"><div><span>Subtotal</span><span>'+R(sub())+'</span></div></div><div style="padding:0 14px"><button class="go full" onclick="go(\'chk\')">Continuar · '+R(sub())+'</button><button class="go full" style="background:none;border:1.5px solid var(--gold2);color:var(--gold)" onclick="menu(tab)">Adicionar mais itens</button></div>';
 c.querySelectorAll('.m').forEach(e=>e.onclick=()=>{Q[e.dataset.k]--;drawCart();upd('cart')});c.querySelectorAll('.p').forEach(e=>e.onclick=()=>{Q[e.dataset.k]++;drawCart();upd('cart')})}
 let BAIRROS={'Centro':5,'Costazul':8,'Jardim Primavera':10,'Outro bairro (até 6 km)':12},MIN=25;
 $('f-bai').innerHTML='<option value="">Escolha…</option>'+Object.keys(BAIRROS).map(b=>`<option>${b} · ${R(BAIRROS[b])}</option>`).join('');
@@ -252,9 +277,9 @@ function finish(){const g=i=>$(i).value.trim();
 if(!g('f-nome')||!g('f-tel')||(modo=='entrega'&&(!g('f-rua')||!g('f-num')||!g('f-bai')))){alert('Preencha nome, WhatsApp e endereço (inclua o bairro).');return}
 if(sub()<MIN){alert('Pedido mínimo: '+R(MIN));return}
 const n=1000+Math.floor(Math.random()*900);
-$('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${g('f-nome')} · ${modo=='entrega'?'Entrega em '+g('f-rua')+', '+g('f-num')+' - '+g('f-bai'):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&g('f-troco')?' (troco para R$ '+g('f-troco')+')':''}<br><br>`+all().map(o=>o.q+'x '+o.x[0]).join('<br>');
+$('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${g('f-nome')} · ${modo=='entrega'?'Entrega em '+g('f-rua')+', '+g('f-num')+' - '+g('f-bai'):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&g('f-troco')?' (troco para R$ '+g('f-troco')+')':''}<br><br>`+all().map(o=>o.q+'x '+o.x[0]+(o.o.length?' <small>('+esc(txOp(o.o))+')</small>':'')).join('<br>');
 drawSum('dsum');saveOrder(n,sub()+fee());go('done')}
-function reset(){for(const k in Q)delete Q[k];go('home')}
+function reset(){for(const k in Q)delete Q[k];for(const k in OPT)delete OPT[k];go('home')}
 /* ---- conta do cliente (dados no servidor; a senha é guardada protegida) ---- */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let TOK=LS.get('grill_tok',null),ME=LS.get('grill_me',null),regMode=false;
@@ -345,7 +370,7 @@ CFG=Object.assign({aberto:true,horario:'18:00 às 23:30',min:25,taxa:8,tempo:'40
  msgs:{novo:'Olá {nome}! Recebemos seu pedido #{n} no {loja}. Já vamos confirmar.',aceito:'{nome}, seu pedido #{n} foi aceito e já está na fila da cozinha.',preparo:'{nome}, seu pedido #{n} está sendo preparado.',pronto:'{nome}, seu pedido #{n} está pronto!',saiu:'{nome}, seu pedido #{n} saiu para entrega. Chega em breve!',entregue:'{nome}, pedido #{n} entregue. Obrigado e bom apetite!',cancelado:'{nome}, infelizmente precisamos cancelar o pedido #{n}. Fale com a gente por aqui.'},
  imp:{nome:'Cozinha',largura:'80mm',vias:1,auto:true},itens:{},sv:{}},CFG);
 if(!CFG.msgs.entregue)CFG.msgs.entregue='Pedido entregue. Obrigado!';
-let _sc=null;const CFG_KEYS=['aberto','horario','min','taxa','tempo','bairros','cupons','msgs','imp','itens','theme','ent','camp','fidel','whats'];
+let _sc=null;const CFG_KEYS=['aberto','horario','min','taxa','tempo','bairros','cupons','msgs','imp','itens','theme','ent','camp','fidel','whats','grupos'];
 async function saveCfgNow(){if(!ADM)return;const b={};CFG_KEYS.forEach(k=>{if(k in CFG)b[k]=CFG[k]});const r=await api('/admin/cfg',{m:'PUT',tok:ADM,b});if(r.s==401){admOut();return}if(r.ok){Object.assign(CFG,r.d.cfg);applyCfg()}else alert(r.d.erro||'Não foi possível salvar.')}
 const saveCfg=()=>{clearTimeout(_sc);_sc=setTimeout(saveCfgNow,500)};
 async function loadPublic(){const r=await api('/cardapio');if(!r.ok)return;const c=r.d.cfg;NOTA=r.d.nota||null;if(ADM){['aberto','horario','sv'].forEach(k=>CFG[k]=c[k])}else Object.assign(CFG,c);
@@ -416,11 +441,11 @@ async function finish(){const g=i=>$(i).value.trim();if(_busy)return;
  if(modo=='entrega'&&ENT().modo!='bairro'&&!FR.ok){alert(ENT().modo=='cep'?'Informe um CEP dentro da área de entrega.':'Toque em "Usar minha localização" ou "Localizar pelo endereço" para calcular a entrega.');return}
  if(sub()<MIN){alert('Pedido mínimo: '+R(MIN));return}
  _busy=true;const bt=document.querySelector('#chk .go.full:last-of-type');
- const body={nome:g('f-nome'),tel:dig(g('f-tel')),modo,rua:g('f-rua'),num:g('f-num'),comp:g('f-comp'),bairro:modo=='entrega'?baiNome():'',cep:g('f-cep'),lat:FR.lat,lng:FR.lng,resg:RESG,pg,troco:g('f-troco'),obs:g('f-obs'),cup:CUP?CUP.cod:'',itens:all().map(x=>({nome:x.x[0],q:x.q}))};
+ const body={nome:g('f-nome'),tel:dig(g('f-tel')),modo,rua:g('f-rua'),num:g('f-num'),comp:g('f-comp'),bairro:modo=='entrega'?baiNome():'',cep:g('f-cep'),lat:FR.lat,lng:FR.lng,resg:RESG,pg,troco:g('f-troco'),obs:g('f-obs'),cup:CUP?CUP.cod:'',itens:all().map(x=>({nome:x.x[0],q:x.q,op:x.o.map(g=>({g:g.g,o:g.o.map(v=>v.n)}))}))};
  const r=await api('/pedido',{m:'POST',b:body,tok:TOK});_busy=false;
  if(!r.ok){alert(r.d.erro||'Não foi possível enviar o pedido. Tente de novo.');if(r.s==400)loadPublic();return}
  const n=r.d.n;LASTN=n;LASTTEL=body.tel;if(modo=='entrega')guardarDados(body);else{const o=LS.get('grill_dados',{});o.nome=body.nome;o.tel=body.tel;o.pg=body.pg;LS.set('grill_dados',o)}
- $('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${esc(body.nome)} · ${modo=='entrega'?'Entrega em '+esc(body.rua)+', '+esc(body.num)+' - '+esc(body.bairro):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&body.troco?' (troco para R$ '+esc(body.troco)+')':''}<br><br>`+all().map(x=>x.q+'x '+x.x[0]).join('<br>');
+ $('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${esc(body.nome)} · ${modo=='entrega'?'Entrega em '+esc(body.rua)+', '+esc(body.num)+' - '+esc(body.bairro):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&body.troco?' (troco para R$ '+esc(body.troco)+')':''}<br><br>`+all().map(x=>x.q+'x '+x.x[0]+(x.o.length?' <small>('+esc(txOp(x.o))+')</small>':'')).join('<br>');
  $('dsum').innerHTML=`<div><span>Subtotal</span><span>${R(r.d.sub)}</span></div>${r.d.desc?`<div><span>Cupom ${esc(body.cup)}</span><span>− ${R(r.d.desc)}</span></div>`:''}<div><span>${modo=='entrega'?'Taxa de entrega':'Retirada'}</span><span>${R(r.d.fee)}</span></div><div class="t"><span>Total</span><b>${R(r.d.total)}</b></div>`;
  saveOrder();go('done');LASTST='';$('trk').innerHTML='';LASTCH=-1;trk();CUP=null;RESG=null;$('f-cup').value='';$('cupmsg').textContent=''}
 let LASTST='',LASTCH=-1,AVN=0;
@@ -459,7 +484,7 @@ function openPnl(){go('pnl');pnlDraw()}
 function drawTabs(){const nv=ORD().filter(o=>o.status=='novo').length,nc=ORD().filter(unread).length;
  $('ptabs').innerHTML=PTABS.map(([k,l])=>`<span data-t="${k}" class="${k==PT?'on':''}">${l}${k=='ped'&&(nv||nc)?' <u class="pb">'+(nv+nc)+'</u>':''}</span>`).join('')}
 function pnlDraw(){const b=$('pnlbody');drawTabs();
- const sy=window.scrollY;b.innerHTML=({ped:pPed,rel:pRel,car:pCar,ent:pEnt,map:pMapa,mot:pMot,mkt:pMkt,cli:pCli,ava:pAva,imp:pImp,msg:pMsg,loj:pLoj})[PT]();window.scrollTo(0,sy)}
+ const sy=window.scrollY;b.innerHTML=({ped:pPed,rel:pRel,car:pCar,ent:pEnt,map:pMapa,mot:pMot,mkt:pMkt,cli:pCli,ava:pAva,imp:pImp,msg:pMsg,loj:pLoj})[PT]();window.scrollTo(0,sy);if(PT=='ent')lojaMapa()}
 async function loadTab(k){let r;
  if(k=='rel'){const d=RELD||{de:'',ate:''};r=await api('/admin/relatorio?de='+d.de+'&ate='+d.ate,{tok:ADM});if(r.ok){REL=r.d;RELD={de:r.d.de,ate:r.d.ate}}}
  else if(k=='cli'){r=await api('/admin/clientes',{tok:ADM});if(r.ok)CLI=r.d.clientes}
@@ -473,7 +498,7 @@ const unread=o=>{const c=o.chat||[],l=c[c.length-1];return !!l&&l[0]=='c'&&l[2]>
 const motoSel=o=>o.modo!='entrega'||['entregue','retirado','cancelado'].includes(o.status)?(o.motoNome?`<div style="font-size:12px;color:var(--muted);margin-top:6px">🏍 ${esc(o.motoNome)}</div>`:''):`<div class="prow" style="margin-top:8px"><span style="font-size:12px;color:var(--muted)">🏍 Entregador</span><select class="pin" style="flex:1;text-align:left" data-a="mo" data-n="${o.n}"><option value="">Sem entregador</option>${MOTOS.map(m=>`<option value="${m.id}" ${o.moto==m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></div>`;
 function ticket(o){const L=[];const ln=(a,b)=>b==null?a:(a+' '.repeat(Math.max(1,32-a.length-String(b).length))+b);
  L.push('='.repeat(32),(TH.nome).toUpperCase(),'='.repeat(32),'PEDIDO #'+o.n,new Date(o.t).toLocaleString('pt-BR'),o.modo=='entrega'?'ENTREGA':'RETIRADA','-'.repeat(32));
- o.itens.forEach(i=>{L.push(ln(i.q+'x '+i.nome,R(i.q*i.preco)))});L.push('-'.repeat(32),ln('Subtotal',R(o.sub)));if(o.desc)L.push(ln('Cupom '+o.cup,'-'+R(o.desc)));if(o.modo=='entrega')L.push(ln('Entrega',R(o.fee)));L.push(ln('TOTAL',R(o.total)),'-'.repeat(32),'Cliente: '+o.nome,'Tel: '+o.tel);
+ o.itens.forEach(i=>{L.push(ln(i.q+'x '+i.nome,R(i.q*i.preco)));(i.op||[]).forEach(x=>x.o.forEach(v=>L.push('   + '+v)))});L.push('-'.repeat(32),ln('Subtotal',R(o.sub)));if(o.desc)L.push(ln('Cupom '+o.cup,'-'+R(o.desc)));if(o.modo=='entrega')L.push(ln('Entrega',R(o.fee)));L.push(ln('TOTAL',R(o.total)),'-'.repeat(32),'Cliente: '+o.nome,'Tel: '+o.tel);
  if(o.modo=='entrega')L.push('End: '+o.rua+', '+o.num+(o.comp?' ('+o.comp+')':''),'Bairro: '+o.bairro);L.push('Pgto: '+o.pg+(o.pg=='Dinheiro'&&o.troco?' (troco p/ '+o.troco+')':''));if(o.obs)L.push('OBS: '+o.obs);L.push('='.repeat(32));return L.join('\n')}
 function msgFor(o,s){return(CFG.msgs[s]||'').replace(/\{nome\}/g,o.nome.split(' ')[0]).replace(/\{n\}/g,o.n).replace(/\{loja\}/g,TH.nome)}
 function pPed(){const all_=ORD().slice().reverse(),L=PF=='at'?all_.filter(o=>!['entregue','retirado','cancelado'].includes(o.status)):all_;
@@ -482,16 +507,25 @@ function pPed(){const all_=ORD().slice().reverse(),L=PF=='at'?all_.filter(o=>!['
  <div class="opt" style="margin:0 14px 10px" id="pf"><span data-f="at" class="${PF=='at'?'on':''}">Em andamento</span><span data-f="td" class="${PF=='td'?'on':''}">Todos</span></div>
  ${L.length?L.map(o=>{const nx=NEXT(o),[lb,cl]=ST[o.status];return`<div class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><b>#${o.n} · ${esc(o.nome)}</b><span style="color:${cl};font-weight:700;font-size:12px">${lb}</span></div>
  <div style="font-size:12px;color:var(--muted);margin:4px 0">${new Date(o.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${o.modo=='entrega'?'🛵 '+esc(o.bairro)+(o.dist?' · '+String(o.dist).replace('.',',')+' km':''):'🏪 Retirada'} · ${o.pg} · <b style="color:var(--gold)">${R(o.total)}</b></div>
- <div style="font-size:13px;line-height:1.5">${o.itens.map(i=>i.q+'x '+esc(i.nome)).join('<br>')}</div>${o.obs?`<div style="font-size:12px;color:var(--gold);margin-top:4px">Obs: ${esc(o.obs)}</div>`:''}
+ <div style="font-size:13px;line-height:1.5">${o.itens.map(i=>i.q+'x '+esc(i.nome)+((i.op||[]).length?'<div style="font-size:12px;color:var(--gold);padding-left:10px">'+i.op.map(x=>esc(x.o.join(', '))).join(' · ')+'</div>':'')).join('<br>')}</div>${o.obs?`<div style="font-size:12px;color:var(--gold);margin-top:4px">Obs: ${esc(o.obs)}</div>`:''}
  <div class="pact">${nx?`<button class="go" data-a="nx" data-n="${o.n}">${NEXTL[nx]}</button>`:''}${['entregue','retirado','cancelado'].includes(o.status)?'':`<button class="go ghost" data-a="cx" data-n="${o.n}">Cancelar</button>`}<button class="go ghost" data-a="tk" data-n="${o.n}">🖨 Imprimir</button><a class="go ghost" target="_blank" rel="noopener" href="https://wa.me/55${o.tel}?text=${encodeURIComponent(msgFor(o,o.status))}">💬 Avisar</a><button class="go ghost" data-a="ch" data-n="${o.n}">🗨 Conversa${unread(o)?'<u class="nb">nova</u>':''}</button></div>${motoSel(o)}${o.av?`<div style="font-size:12px;color:var(--gold);margin-top:6px">${'★'.repeat(o.av.nota)}${'☆'.repeat(5-o.av.nota)} ${esc(o.av.txt||'')}</div>`:''}</div>`}).join(''):'<div class="ok" style="padding:30px 14px"><div class="big">🧾</div><p style="color:var(--muted)">Nenhum pedido aqui. Faça um pedido de teste no app do cliente.</p></div>'}`}
 function pCar(){const names={b:'🍔 Hambúrgueres',m:'🍝 Massas',r:'🍚 Risottos'};
- return Object.keys(names).map(t=>`<div class="sec"><h5>${names[t]}</h5>${D[t].map(x=>`<div class="prow"><div style="flex:1;min-width:0;font-size:13px">${esc(x[0])}</div><input class="pin" type="number" step="0.5" value="${x[2]}" data-a="pr" data-nm="${esc(x[0])}"><span class="tg ${x.off?'':'on'}" data-a="dp" data-nm="${esc(x[0])}">${x.off?'Esgotado':'Disponível'}</span></div>`).join('')}</div>`).join('')+'<div class="warn">Alterações valem na hora para todos os clientes.</div>'}
+ return Object.keys(names).map(t=>`<div class="sec"><h5>${names[t]}</h5>${D[t].map(x=>`<div class="prow"><div style="flex:1;min-width:0;font-size:13px">${esc(x[0])}</div><input class="pin" type="number" step="0.5" value="${x[2]}" data-a="pr" data-nm="${esc(x[0])}"><span class="tg ${x.off?'':'on'}" data-a="dp" data-nm="${esc(x[0])}">${x.off?'Esgotado':'Disponível'}</span></div>`).join('')}</div>`).join('')+pOpc()+'<div class="warn">Alterações valem na hora para todos os clientes.</div>'}
+function pOpc(){const G=CFG.grupos||[],cats={b:'🍔 Hambúrgueres',m:'🍝 Massas',r:'🍚 Risottos'};
+ return`<div class="sec"><h5>🧩 Opções dos pratos (ponto, retirar, adicionais, tipo de massa)</h5><p style="font-size:12px;color:var(--muted);margin:0 0 10px">Igual ao iFood: o cliente escolhe antes de adicionar. Crie grupos, adicione ou retire opções (com preço extra se quiser) e marque em quais pratos aparecem.</p>
+ ${G.map((g,gi)=>`<div class="gcard"><div class="prow" style="gap:6px"><input class="pin" style="flex:1;text-align:left" value="${esc(g.nome)}" data-a="gn" data-i="${gi}" placeholder="Nome do grupo"><i class="rm" data-a="gd" data-i="${gi}" title="Apagar grupo">✕</i></div>
+ <div class="prow" style="gap:6px;flex-wrap:wrap"><select data-a="gt" data-i="${gi}" style="flex:1"><option value="um" ${g.tipo=='um'?'selected':''}>Escolher só 1</option><option value="mais" ${g.tipo=='mais'?'selected':''}>Escolher vários</option></select><span class="tg ${g.obrig?'on':''}" data-a="go" data-i="${gi}">${g.obrig?'Obrigatório':'Opcional'}</span>${g.tipo=='mais'?`<input class="pin" type="number" min="0" style="width:90px" value="${g.max||0}" data-a="gm" data-i="${gi}" title="Máximo de opções (0 = sem limite)" placeholder="máx"><span style="font-size:11px;color:var(--muted)">máx. (0 = livre)</span>`:''}</div>
+ ${g.ops.map((o,oi)=>`<div class="prow" style="gap:6px"><input class="pin" style="flex:1;text-align:left" value="${esc(o.n)}" data-a="on" data-i="${gi}" data-o="${oi}"><span style="font-size:12px;color:var(--muted)">+R$</span><input class="pin" type="number" step="0.5" min="0" style="width:80px" value="${o.p}" data-a="op" data-i="${gi}" data-o="${oi}"><i class="rm" data-a="od" data-i="${gi}" data-o="${oi}">✕</i></div>`).join('')}
+ <button class="go ghost full" data-a="oa" data-i="${gi}">+ Adicionar opção</button>
+ <div style="font-size:12px;color:var(--muted);margin-top:10px">Aparece nos pratos:</div><div class="chips">${Object.keys(cats).map(t=>{const nm=D[t].map(x=>x[0]),tudo=nm.every(n=>g.itens.includes(n));return`<span class="${tudo?'on':''}" data-a="gc" data-i="${gi}" data-t="${t}">${cats[t]} (todos)</span>`}).join('')}</div>
+ <div class="chips">${['b','m','r'].flatMap(t=>D[t]).map(x=>`<span class="${g.itens.includes(x[0])?'on':''}" data-a="gi" data-i="${gi}" data-nm="${esc(x[0])}">${esc(x[0])}</span>`).join('')}</div></div>`).join('')||'<p style="color:var(--muted)">Nenhum grupo ainda.</p>'}
+ <button class="go full" data-a="ga">+ Novo grupo de opções</button></div>`}
 function pEnt(){const e=CFG.ent,m=e.modo;
  return`<div class="sec"><h5>Como calcular a taxa de entrega</h5><div class="opt" id="em"><span data-v="bairro" class="${m=='bairro'?'on':''}">Por bairro</span><span data-v="cep" class="${m=='cep'?'on':''}">Por CEP</span><span data-v="km" class="${m=='km'?'on':''}">Por distância</span></div>
  <p style="font-size:12px;color:var(--muted);margin-top:8px">${m=='bairro'?'O cliente escolhe o bairro da lista abaixo.':m=='cep'?'O cliente digita o CEP e a taxa vem da faixa em que ele cai. CEP fora das faixas não recebe entrega.':'A taxa vem da distância em linha reta entre a loja e o endereço do cliente (calculada pelo GPS ou pelo endereço). Acima da última faixa não recebe entrega.'}</p></div>
  ${m=='bairro'?`<div class="sec"><h5>Taxa por bairro</h5>${Object.keys(CFG.bairros).map(b=>`<div class="prow"><input class="pin" style="flex:1;text-align:left" value="${esc(b)}" data-a="bn" data-o="${esc(b)}"><input class="pin" type="number" step="0.5" value="${CFG.bairros[b]}" data-a="bv" data-o="${esc(b)}"><i class="rm" data-a="bd" data-o="${esc(b)}">✕</i></div>`).join('')}<button class="go ghost full" data-a="ba">+ Adicionar bairro</button></div>`:''}
  ${m=='cep'?`<div class="sec"><h5>Faixas de CEP</h5>${e.cepFaixas.map((f,i)=>`<div class="prow" style="flex-wrap:wrap"><input class="pin" style="flex:1 1 100%;text-align:left" placeholder="Nome da região" value="${esc(f.nome)}" data-a="cf" data-i="${i}" data-k="nome"><input class="pin" style="flex:1;text-align:left" value="${f.de}" data-a="cf" data-i="${i}" data-k="de" inputmode="numeric" placeholder="CEP inicial"><input class="pin" style="flex:1;text-align:left" value="${f.ate}" data-a="cf" data-i="${i}" data-k="ate" inputmode="numeric" placeholder="CEP final"><input class="pin" type="number" step="0.5" value="${f.taxa}" data-a="cf" data-i="${i}" data-k="taxa"><i class="rm" data-a="cd2" data-i="${i}">✕</i></div>`).join('')||'<p style="color:var(--muted);font-size:13px">Nenhuma faixa. Sem faixas, ninguém recebe entrega.</p>'}<button class="go ghost full" data-a="cfa">+ Adicionar faixa de CEP</button></div>`:''}
- ${m=='km'?`<div class="sec"><h5>Ponto de partida (a loja)</h5><div class="two"><div class="fg"><label>Latitude</label><input id="k-lat" value="${e.lat||''}" data-a="kl" data-k="lat"></div><div class="fg"><label>Longitude</label><input id="k-lng" value="${e.lng||''}" data-a="kl" data-k="lng"></div></div><button class="go ghost full" data-a="kg">📍 Usar a localização deste aparelho (abra na loja)</button><div id="kg-m" style="font-size:12px;color:var(--muted);margin-top:6px">${e.lat&&e.lng?'Ponto salvo.':'Defina o ponto da loja, senão a entrega por distância não funciona.'}</div></div>
+ ${m=='km'?`<div class="sec"><h5>Ponto de partida (a loja)</h5><div class="two"><div class="fg"><label>CEP da loja</label><input id="k-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${esc(e.cepLoja||'')}"></div><div class="fg"><label>Número</label><input id="k-num" value="${esc(e.numLoja||'')}"></div></div><button class="go full" data-a="kb">🔎 Buscar endereço pelo CEP</button><div id="kc-m" style="font-size:12.5px;margin:8px 0">${e.endLoja?'📍 '+esc(e.endLoja):''}</div><div id="kmap" style="height:230px;border-radius:12px;overflow:hidden;background:#111;display:${e.lat&&e.lng?'block':'none'}"></div><div style="font-size:11.5px;color:var(--muted);margin:6px 0">Arraste o pino 🏪 no mapa para acertar o ponto exato.</div><div class="two"><div class="fg"><label>Latitude</label><input id="k-lat" value="${e.lat||''}" data-a="kl" data-k="lat"></div><div class="fg"><label>Longitude</label><input id="k-lng" value="${e.lng||''}" data-a="kl" data-k="lng"></div></div><button class="go ghost full" data-a="kg">📍 Usar a localização deste aparelho (abra na loja)</button><div id="kg-m" style="font-size:12px;color:var(--muted);margin-top:6px">${e.lat&&e.lng?'Ponto salvo.':'Defina o ponto da loja, senão a entrega por distância não funciona.'}</div></div>
  <div class="sec"><h5>Faixas de distância</h5>${e.kmFaixas.map((f,i)=>`<div class="prow"><span style="flex:1;font-size:13px">até (km)</span><input class="pin" type="number" step="0.5" value="${f.ate}" data-a="kf" data-i="${i}" data-k="ate"><span style="font-size:13px">taxa R$</span><input class="pin" type="number" step="0.5" value="${f.taxa}" data-a="kf" data-i="${i}" data-k="taxa"><i class="rm" data-a="kd" data-i="${i}">✕</i></div>`).join('')}<button class="go ghost full" data-a="kfa">+ Adicionar faixa</button></div>`:''}
  <div class="sec"><h5>Regras</h5><div class="fg"><label>Pedido mínimo (R$)</label><input type="number" id="e-min" value="${CFG.min}"></div><div class="fg"><label>Frete grátis a partir de (R$, 0 = desligado)</label><input type="number" id="e-gratis" value="${e.gratis||0}"></div><div class="fg"><label>Tempo estimado</label><input id="e-tempo" value="${esc(CFG.tempo)}"></div><button class="go full" data-a="es">Salvar entrega</button></div>`}
 function pMkt(){const c=CFG.camp,f=CFG.fidel;return`<div class="sec"><h5>Cupons</h5>${CFG.cupons.map((c,i)=>`<div class="prow"><b style="flex:1">${esc(c.cod)}</b><span style="color:var(--gold)">${c.tipo=='%'?c.val+'%':R(c.val)}</span><i class="rm" data-a="cd" data-i="${i}">✕</i></div>`).join('')||'<p style="color:var(--muted);font-size:13px">Sem cupons.</p>'}
@@ -575,6 +609,16 @@ $('pnl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.t
  else if(A=='cd2'){CFG.ent.cepFaixas.splice(+a.dataset.i,1);saveCfg();pnlDraw()}
  else if(A=='kfa'){const l=CFG.ent.kmFaixas,u=l.length?l[l.length-1].ate+2:3;l.push({ate:u,taxa:10});saveCfg();pnlDraw()}
  else if(A=='kd'){CFG.ent.kmFaixas.splice(+a.dataset.i,1);saveCfg();pnlDraw()}
+ else if(A=='kb'){lojaCep()}
+ else if(['gd','go','oa','od','gc','gi','ga'].includes(A)){const G=CFG.grupos=CFG.grupos||[],gi=+a.dataset.i,g=G[gi];
+  if(A=='ga')G.push({id:'g'+(Date.now()%1e6),nome:'Novo grupo',tipo:'mais',obrig:false,max:0,ops:[{n:'Opção 1',p:0}],itens:[]});
+  else if(A=='gd'){if(confirm('Apagar o grupo "'+g.nome+'"?'))G.splice(gi,1);else return}
+  else if(A=='go')g.obrig=!g.obrig;
+  else if(A=='oa')g.ops.push({n:'Nova opção',p:0});
+  else if(A=='od')g.ops.splice(+a.dataset.o,1);
+  else if(A=='gc'){const nm=D[a.dataset.t].map(x=>x[0]),tudo=nm.every(n=>g.itens.includes(n));g.itens=tudo?g.itens.filter(n=>!nm.includes(n)):[...new Set([...g.itens,...nm])]}
+  else if(A=='gi'){const n_=a.dataset.nm;g.itens=g.itens.includes(n_)?g.itens.filter(z=>z!=n_):[...g.itens,n_]}
+  saveCfg();pnlDraw()}
  else if(A=='kg'){const m=$('kg-m');if(!navigator.geolocation){m.textContent='Este aparelho não permite localização.';return}m.textContent='Buscando…';navigator.geolocation.getCurrentPosition(q=>{CFG.ent.lat=+q.coords.latitude.toFixed(6);CFG.ent.lng=+q.coords.longitude.toFixed(6);saveCfg();pnlDraw()},()=>{m.textContent='Não consegui a localização. Libere o acesso ou digite a latitude e a longitude.'},{enableHighAccuracy:true,timeout:15000})}
  else if(A=='cpt'){CFG.camp.ativo=!CFG.camp.ativo;saveCfg();pnlDraw()}
  else if(A=='cps'){CFG.camp.titulo=$('cp-t').value;CFG.camp.texto=$('cp-x').value;CFG.camp.cupom=$('cp-c').value;saveCfg();a.textContent='Salvo ✓'}
@@ -603,6 +647,7 @@ $('pnl').addEventListener('change',e=>{const a=e.target.dataset;
  if(a.a=='mo'){api('/admin/pedido/'+a.n+'/moto',{m:'POST',tok:ADM,b:{moto:e.target.value}}).then(()=>{e.target.blur();refreshOrders()});return}
  if(a.a=='cf'){const f=CFG.ent.cepFaixas[+a.i];f[a.k]=a.k=='taxa'?+e.target.value:e.target.value;saveCfg();return}
  if(a.a=='kf'){CFG.ent.kmFaixas[+a.i][a.k]=+e.target.value;saveCfg();return}
+ if(['gn','gt','gm','on','op'].includes(a.a)){const g=CFG.grupos[+a.i],v=e.target.value;if(a.a=='gn')g.nome=v.trim()||'Grupo';else if(a.a=='gt'){g.tipo=v;if(v=='um')g.max=1;saveCfg();pnlDraw();return}else if(a.a=='gm')g.max=Math.max(0,+v||0);else if(a.a=='on')g.ops[+a.o].n=v.trim()||'Opção';else g.ops[+a.o].p=Math.max(0,+v||0);saveCfg();return}
  if(a.a=='kl'){CFG.ent[a.k]=+String(e.target.value).replace(',','.')||0;saveCfg();return}
  if(a.a=='fr'){CFG.fidel.resgates[+a.i][a.k]=+e.target.value;saveCfg();return}
  if(a.a=='pr'){const o=CFG.itens[a.nm]||{};o.preco=+e.target.value;CFG.itens[a.nm]=o;saveCfg();applyCfg()}
@@ -674,6 +719,27 @@ async function mapaCliente(o){const box=$('trk-mapbox');if(!box)return;const ver
   e.innerHTML=`🏍 ${esc(o.moto||'Entregador')} está a <b>${km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km'}</b> de você · chega em cerca de <b>${min} min</b> <span style="color:var(--muted)">(posição de ${ha(o.loc.t)} atrás)</span>`;
   if(CMK.m&&pts.length==2&&kmEntre(o.loc.lat,o.loc.lng,o.dest.lat,o.dest.lng)<80)CMAP.fitBounds(pts,{padding:[40,40],maxZoom:16,animate:false})}
  else e.textContent=o.loc?'O entregador saiu com o seu pedido.':'O entregador saiu com o seu pedido. Aguardando a localização dele…'}
+/* ponto da loja por CEP */
+let KMAP=null,KMK=null;
+async function lojaMapa(){const box=$('kmap');if(!box||!CFG.ent.lat||!CFG.ent.lng){if(box)box.style.display='none';return}
+ try{await loadLeaflet()}catch(e){return}
+ box.style.display='block';KMAP=novoMapa(box);const q=[CFG.ent.lat,CFG.ent.lng];KMAP.setView(q,16);
+ KMK=L.marker(q,{icon:icone('🏪'),draggable:true}).addTo(KMAP);
+ KMK.on('dragend',()=>{const p=KMK.getLatLng();CFG.ent.lat=+p.lat.toFixed(6);CFG.ent.lng=+p.lng.toFixed(6);$('k-lat').value=CFG.ent.lat;$('k-lng').value=CFG.ent.lng;saveCfg();$('kg-m').textContent='Ponto ajustado e salvo.'});
+ setTimeout(()=>KMAP&&KMAP.invalidateSize(),200)}
+async function lojaCep(){const m=$('kc-m'),cep=$('k-cep').value.replace(/\D/g,''),num=$('k-num').value.trim();
+ if(cep.length!=8){m.innerHTML='<span style="color:#e0372b">Digite o CEP com 8 números.</span>';return}
+ m.textContent='Buscando…';
+ try{const v=await fetch('https://viacep.com.br/ws/'+cep+'/json/').then(r=>r.json());if(v.erro){m.innerHTML='<span style="color:#e0372b">CEP não encontrado.</span>';return}
+  const base=[v.logradouro,v.bairro,v.localidade+' - '+v.uf],end=[(v.logradouro||'')+(num?' '+num:''),v.bairro,v.localidade+' - '+v.uf].filter(Boolean).join(', ');
+  const tenta=async q=>{const g=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q='+encodeURIComponent(q)).then(r=>r.json());return g&&g[0]?g[0]:null};
+  let g=null,exato=false;if(v.logradouro&&num){g=await tenta([v.logradouro+' '+num,v.bairro,v.localidade,v.uf,'Brasil'].filter(Boolean).join(', '));exato=!!g}
+  if(!g&&v.logradouro)g=await tenta([v.logradouro,v.bairro,v.localidade,v.uf,'Brasil'].filter(Boolean).join(', '));
+  if(!g)g=await tenta([v.bairro,v.localidade,v.uf,'Brasil'].filter(Boolean).join(', ')||cep);
+  if(!g){m.innerHTML='<span style="color:#e0372b">Achei o endereço mas não o ponto no mapa. Use a localização do aparelho.</span>';return}
+  CFG.ent.lat=+(+g.lat).toFixed(6);CFG.ent.lng=+(+g.lon).toFixed(6);CFG.ent.endLoja=end+' · CEP '+cep.slice(0,5)+'-'+cep.slice(5);CFG.ent.cepLoja=cep;CFG.ent.numLoja=num;
+  await saveCfgNow();pnlDraw();setTimeout(()=>{const mm=$('kc-m');if(mm)mm.innerHTML='📍 '+esc(CFG.ent.endLoja)+(exato?'':'<br><span style="color:var(--gold)">Ponto aproximado da rua. Arraste o pino 🏪 até a porta da loja.</span>')},50)}
+ catch(e){m.innerHTML='<span style="color:#e0372b">Sem conexão para buscar o CEP. Tente de novo.</span>'}}
 /* painel: mapa ao vivo dos entregadores */
 let PMAP=null,PMK={};
 function pMapa(){return`<div class="sec"><h5>🗺 Entregadores ao vivo</h5><div id="pmap" style="height:440px;border-radius:12px;overflow:hidden;background:#111"></div><div id="pmap-l" style="margin-top:10px"></div></div><div class="warn">O mapa atualiza sozinho. O entregador só aparece se estiver com o app aberto e o GPS ligado. Posições com mais de 30 minutos somem.</div>`}
@@ -685,6 +751,7 @@ async function loadMapa(){if(PT!='map'||!ADM||!$('pmap'))return;const r=await ap
  r.d.motos.forEach(m=>{if(m.pos)pino('m'+m.id,[m.pos.lat,m.pos.lng],'🏍',m.nome+' · há '+ha(m.pos.t));
   m.pedidos.forEach(o=>{if(o.dest){pino('p'+o.n,[o.dest.lat,o.dest.lng],'🏠','#'+o.n+' '+o.nome+' · '+o.rua+', '+o.num);
    const lk='l'+o.n;if(m.pos&&o.status=='saiu'){const ln=[[m.pos.lat,m.pos.lng],[o.dest.lat,o.dest.lng]];vivos[lk]=1;if(PMK[lk])PMK[lk].setLatLngs(ln);else PMK[lk]=L.polyline(ln,{color:'#f2b32a',weight:3,dashArray:'6 8'}).addTo(PMAP)}}})});
+ if(r.d.loja)pino('loja',[r.d.loja.lat,r.d.loja.lng],'🏪','Loja'+(r.d.loja.end?' · '+r.d.loja.end:''));
  r.d.semMoto.forEach(o=>{if(o.dest)pino('s'+o.n,[o.dest.lat,o.dest.lng],'📦','#'+o.n+' '+o.nome+' (sem entregador)')});
  Object.keys(PMK).forEach(k=>{if(!vivos[k]){PMAP.removeLayer(PMK[k]);delete PMK[k]}});
  if(pts.length&&!PMAP._fit){PMAP.fitBounds(pts,{padding:[40,40],maxZoom:15});PMAP._fit=1}

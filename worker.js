@@ -36,7 +36,8 @@ const DEFAULT_CFG = {
   },
   imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true, agente: false, agenteDesde: 0 },
   itens: {},
-  ent: { modo: 'bairro', cepFaixas: [], lat: 0, lng: 0, kmFaixas: [{ ate: 3, taxa: 6 }, { ate: 6, taxa: 10 }, { ate: 10, taxa: 15 }], gratis: 0 },
+  grupos: [{"id": "g1", "nome": "Ponto da carne", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Mal passado", "p": 0}, {"n": "Ao ponto", "p": 0}, {"n": "Bem passado", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g2", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem tomate", "p": 0}, {"n": "Sem alface", "p": 0}, {"n": "Sem picles", "p": 0}, {"n": "Sem molho", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo", "Bacon & Cheddar Fries"]}, {"id": "g3", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Bacon extra", "p": 5}, {"n": "Queijo extra", "p": 4}, {"n": "Ovo", "p": 3}, {"n": "Hambúrguer extra", "p": 12}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g4", "nome": "Tipo de massa", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Espaguete", "p": 0}, {"n": "Penne", "p": 0}, {"n": "Fettuccine", "p": 0}, {"n": "Talharim", "p": 0}, {"n": "Fusilli", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata"]}, {"id": "g5", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem alho", "p": 0}, {"n": "Sem sal", "p": 0}, {"n": "Sem pimenta", "p": 0}, {"n": "Sem queijo ralado", "p": 0}, {"n": "Sem manjericão", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}, {"id": "g6", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Parmesão extra", "p": 4}, {"n": "Bacon", "p": 5}, {"n": "Frango grelhado", "p": 9}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}],
+  ent: { modo: 'bairro', endLoja: '', cepFaixas: [], lat: 0, lng: 0, kmFaixas: [{ ate: 3, taxa: 6 }, { ate: 6, taxa: 10 }, { ate: 10, taxa: 15 }], gratis: 0 },
   camp: { ativo: false, titulo: '', texto: '', cupom: '' },
   fidel: { ativo: true, resgates: [{ pts: 100, desc: 10 }, { pts: 200, desc: 25 }] },
   whats: '',
@@ -129,7 +130,7 @@ async function getCfg(env) {
   return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: { ...DEFAULT_CFG.theme, ...(c.theme || {}) }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
-  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
+  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
 }
 function limparCfg(b, atual) {
   const n = (v, d) => (Number.isFinite(+v) && +v >= 0 && +v < 100000 ? +v : d);
@@ -153,12 +154,20 @@ function limparCfg(b, atual) {
       modo: ['bairro', 'cep', 'km'].includes(e.modo) ? e.modo : a.modo,
       cepFaixas: Array.isArray(e.cepFaixas) ? e.cepFaixas.slice(0, 40).map(f => ({ nome: str(f.nome, 40), de: +dig(f.de) || 0, ate: +dig(f.ate) || 0, taxa: n(f.taxa, 0) })).filter(f => f.de && f.ate >= f.de) : a.cepFaixas,
       kmFaixas: Array.isArray(e.kmFaixas) ? e.kmFaixas.slice(0, 20).map(f => ({ ate: n(f.ate, 0), taxa: n(f.taxa, 0) })).filter(f => f.ate > 0).sort((x, y) => x.ate - y.ate) : a.kmFaixas,
-      lat: Math.abs(lat) <= 90 ? lat || 0 : a.lat, lng: Math.abs(lng) <= 180 ? lng || 0 : a.lng, gratis: n(e.gratis, 0)
+      lat: Math.abs(lat) <= 90 ? lat || 0 : a.lat, lng: Math.abs(lng) <= 180 ? lng || 0 : a.lng, gratis: n(e.gratis, 0), endLoja: str(e.endLoja, 120), cepLoja: dig(e.cepLoja).slice(0, 8), numLoja: str(e.numLoja, 12)
     };
   }
   if (b.camp && typeof b.camp === 'object') o.camp = { ativo: !!b.camp.ativo, titulo: str(b.camp.titulo, 60), texto: str(b.camp.texto, 200), cupom: str(b.camp.cupom, 20).toUpperCase() };
   if (b.fidel && typeof b.fidel === 'object') o.fidel = { ativo: !!b.fidel.ativo, resgates: (Array.isArray(b.fidel.resgates) ? b.fidel.resgates : atual.fidel.resgates).slice(0, 6).map(r => ({ pts: Math.round(n(r.pts, 0)), desc: n(r.desc, 0) })).filter(r => r.pts > 0 && r.desc > 0) };
   if ('whats' in b) o.whats = dig(b.whats).slice(0, 13);
+  if (Array.isArray(b.grupos)) {
+    o.grupos = b.grupos.slice(0, 20).map((g, gi) => ({
+      id: str(g.id, 12).replace(/[^\w]/g, '') || 'g' + (Date.now() % 100000) + gi,
+      nome: str(g.nome, 40), tipo: g.tipo === 'um' ? 'um' : 'mais', obrig: !!g.obrig, max: Math.min(30, Math.max(0, parseInt(g.max) || 0)),
+      ops: (Array.isArray(g.ops) ? g.ops : []).slice(0, 40).map(x => ({ n: str(x.n, 40), p: Math.min(999, Math.max(0, r2(+x.p || 0))) })).filter(x => x.n),
+      itens: (Array.isArray(g.itens) ? g.itens : []).filter(x => x in CATALOGO).slice(0, 40)
+    })).filter(g => g.nome && g.ops.length);
+  }
   if (b.itens && typeof b.itens === 'object') {
     const it = {};
     for (const k of Object.keys(b.itens)) if (k in CATALOGO) { const v = b.itens[k] || {}; it[k] = {}; if (+v.preco > 0 && +v.preco < 10000) it[k].preco = r2(+v.preco); if (v.disp === false) it[k].disp = false; }
@@ -172,6 +181,7 @@ function limparCfg(b, atual) {
 }
 const saveCfg = (env, c) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('cfg',?)").bind(JSON.stringify(c)).run();
 
+function descItem(i) { return i.q + 'x ' + i.nome + (i.op && i.op.length ? ' (' + i.op.map(x => x.o.join(', ')).join('; ') + ')' : ''); }
 function precoItem(cfg, nome) {
   const o = cfg.itens[nome] || {};
   return { preco: o.preco > 0 ? o.preco : CATALOGO[nome], disp: o.disp !== false };
@@ -257,7 +267,18 @@ async function criarPedido(env, req) {
     if (!(q >= 1 && q <= 20)) return err('Quantidade inválida.');
     const p = precoItem(cfg, nm);
     if (!p.disp) return err('Item esgotado: ' + nm);
-    itens.push({ nome: nm, q, preco: p.preco }); sub += q * p.preco;
+    const gs = (cfg.grupos || []).filter(g => g.itens.includes(nm)), esc = [], op = []; let extra = 0;
+    const pedidas = Array.isArray(i.op) ? i.op : [];
+    for (const g of gs) {
+      const sel = pedidas.find(x => x && String(x.g) === g.id), nomes = sel && Array.isArray(sel.o) ? [...new Set(sel.o.map(v => str(v, 40)))] : [];
+      if (g.obrig && !nomes.length) return err('Escolha uma opção em "' + g.nome + '" para ' + nm + '.');
+      if (g.tipo === 'um' && nomes.length > 1) return err('Só uma opção em "' + g.nome + '".');
+      if (g.max > 0 && nomes.length > g.max) return err('No máximo ' + g.max + ' opções em "' + g.nome + '".');
+      for (const nn of nomes) { const o_ = g.ops.find(x => x.n === nn); if (!o_) return err('Opção inválida em "' + g.nome + '".'); extra += o_.p; esc.push(nn); }
+      if (nomes.length) op.push({ g: g.nome, o: nomes });
+    }
+    const un = r2(p.preco + extra);
+    itens.push({ nome: nm, q, preco: un, ...(op.length ? { op } : {}) }); sub += q * un;
   }
   sub = r2(sub);
   if (sub < cfg.min) return err('Pedido mínimo: R$ ' + cfg.min.toFixed(2).replace('.', ','));
@@ -381,7 +402,7 @@ async function perfil(env, tel) {
   const { results } = await env.DB.prepare('SELECT id,t,total,dados FROM pedidos WHERE tel=? ORDER BY id DESC LIMIT 15').bind(tel).all();
   return {
     nome: u.nome, tel: u.tel, pontos: u.pontos, end: u.end_json ? JSON.parse(u.end_json) : null,
-    pedidos: results.reverse().map(r => ({ n: 1000 + r.id, total: r.total, data: new Date(r.t - 3 * 3600000).toISOString().slice(0, 10).split('-').reverse().join('/'), itens: JSON.parse(r.dados).itens.map(i => i.q + 'x ' + i.nome).join(', ') }))
+    pedidos: results.reverse().map(r => ({ n: 1000 + r.id, total: r.total, data: new Date(r.t - 3 * 3600000).toISOString().slice(0, 10).split('-').reverse().join('/'), itens: JSON.parse(r.dados).itens.map(descItem).join(', ') }))
   };
 }
 
@@ -406,7 +427,7 @@ function ticketTexto(o, nome, cols) {
   const L = [], R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ','), ln = (a, b) => a + ' '.repeat(Math.max(1, cols - a.length - String(b).length)) + b;
   const dt = new Date(o.t - 3 * 3600000).toISOString(), hora = dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ' + dt.slice(11, 16);
   L.push('='.repeat(cols), String(nome).toUpperCase(), '='.repeat(cols), 'PEDIDO #' + o.n, hora, o.modo === 'entrega' ? 'ENTREGA' : 'RETIRADA', '-'.repeat(cols));
-  for (const i of o.itens) L.push(ln(i.q + 'x ' + i.nome, R(i.q * i.preco)));
+  for (const i of o.itens) { L.push(ln(i.q + 'x ' + i.nome, R(i.q * i.preco))); for (const x of (i.op || [])) for (const v of x.o) L.push('   + ' + v); }
   L.push('-'.repeat(cols), ln('Subtotal', R(o.sub)));
   if (o.desc) L.push(ln('Descontos', '-' + R(o.desc)));
   if (o.modo === 'entrega') L.push(ln('Entrega', R(o.fee)));
@@ -471,7 +492,7 @@ async function motoApi(env, req, path, method) {
   if (path === '/moto/pedidos' && method === 'GET') {
     const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
     const l = results.map(linha).filter(o => o.moto === t.s && !['cancelado'].includes(o.status) && (o.status !== 'entregue' || Date.now() - o.t < 10 * 3600000));
-    return json({ nome: m.nome, pedidos: l.reverse().map(o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, obs: o.obs, itens: o.itens.map(i => i.q + 'x ' + i.nome) })) });
+    return json({ nome: m.nome, pedidos: l.reverse().map(o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, obs: o.obs, itens: o.itens.map(descItem) })) });
   }
   if (path === '/moto/pos' && method === 'POST') {
     let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
@@ -572,7 +593,8 @@ async function admin(env, req, path, method) {
       out.push({ id: m.id, nome: m.nome, pos: pos && Date.now() - pos.t < 30 * 60000 ? pos : null, pedidos: ped });
     }
     const semMoto = ativos.filter(o => !o.moto).map(o => ({ n: o.n, nome: o.nome, status: o.status, rua: o.rua, num: o.num, bairro: o.bairro, dest: o.dest || null }));
-    return json({ motos: out, semMoto, agora: Date.now() });
+    const cf = await getCfg(env);
+    return json({ motos: out, semMoto, agora: Date.now(), loja: cf.ent.lat && cf.ent.lng ? { lat: cf.ent.lat, lng: cf.ent.lng, end: cf.ent.endLoja || '' } : null });
   }
   if (path === '/admin/printkey' && method === 'GET') return json({ chave: await chaveImpressao(env, false) });
   if (path === '/admin/printkey' && method === 'POST') return json({ chave: await chaveImpressao(env, true) });
