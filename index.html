@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Shogatsu Grill (provisório)</title>
-<meta name="claude:search" content="Versão provisória funcional do app de pedidos Shogatsu Grill para celular: início, cardápio de hambúrgueres e massas com detalhe e receita, carrinho, dados de entrega e pagamento, e confirmação do pedido, em preto e dourado.">
+<title>Shogatsu Grill</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Playfair+Display:ital,wght@1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#f2b32a;--gold2:#c98a00;--card:#15110b;--line:#3a2c12;--muted:#b6a98f;--bg:#050403;--acc:#b3180f;--acc2:#7d0d08}
@@ -79,17 +78,67 @@ body{background:#111;font-family:Inter,sans-serif;color:#fff;display:flex;justif
 .it.off{opacity:.45}.it.off .p{background:#333;color:#777}
 .ok .s{display:flex;gap:12px;font-size:14px;padding:6px 0;color:var(--muted);text-align:left}.ok .s:before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #444;flex:none;margin-top:3px}.ok .s.d{color:#fff}.ok .s.d:before{background:#6fcf8f;border-color:#6fcf8f}.ok .s.n{color:#fff;font-weight:700}.ok .s.n:before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px #f2b32a33}
 #lojabar{display:none;margin:8px 14px;background:#e0372b22;border:1px solid #e0372b;color:#ffb4ab;border-radius:10px;padding:8px 10px;font-size:12.5px;text-align:center}
-.adm .pick{display:block}.adm-only{display:none}.adm .adm-only{display:block}</style></head><body><div id="app">
+.adm .pick{display:block}.adm-only{display:none}.adm .adm-only{display:block}
+/* ============ MODO COMPUTADOR / TELA GRANDE ============ */
+@media (min-width:1024px){
+body{background:var(--bg)}
+#app{max-width:1360px;box-shadow:0 0 0 1px var(--line)}
+.scr{padding-bottom:60px}
+.fin{max-width:1360px;padding-left:40px;padding-right:40px}
+.bar{padding:18px 40px}.bar b{font-size:22px}
+.top{padding:24px 44px 0;font-size:26px}
+.logo svg{width:90px;height:60px}.logo h1{font-size:48px}.logo p{font-size:12px}
+.hero{height:360px;max-width:1100px;margin:18px auto 0;overflow:hidden;border-radius:24px}
+.hero .b{left:3%;top:20px;width:320px;height:320px}.hero .m{right:3%;bottom:10px;width:300px;height:290px}
+.hero h2{left:50%;right:auto;top:110px;width:360px;transform:translateX(-50%);text-align:center;font-size:44px}
+.cats{max-width:1100px;margin:14px auto 0;grid-template-columns:repeat(2,1fr);gap:18px;padding:0 20px}
+.cats .cat img,.cats .slot{height:190px}.slot{font-size:52px}
+.cat{padding:12px;border-radius:20px}.cat b{font-size:18px;margin-top:10px}.cat span{font-size:13px}
+.cats+.cats{max-width:1100px;margin:18px auto 0!important;padding:0 20px;grid-template-columns:1fr!important}
+.cats+.cats .slot{width:240px!important;height:130px!important}
+.offer{max-width:1060px;margin:20px auto 0;height:150px;border-radius:20px}
+.offer b{font-size:22px}.offer strong{font-size:28px}.offer small{font-size:13px}.offer em{font-size:12px}
+#lojabar{max-width:1060px;margin:14px auto}
+#menu .tabs{max-width:720px;margin:0 auto 20px}.tabs span{font-size:15px!important;padding:12px 4px}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:0 20px;padding:0 40px;max-width:1280px;margin:0 auto}
+#list .it{margin:0 0 16px;padding:12px}
+.im,.ph{width:130px;height:120px}.it h4{font-size:16px}.it p{font-size:12.5px}.pr{font-size:17px}
+.q i{width:32px;height:32px}.q{font-size:15px}
+#cartbody,#acctbody{max-width:700px;margin:0 auto}
+#chk{column-count:2;column-gap:28px;max-width:1160px;margin:0 auto;padding:0 40px 60px}
+#chk .bar{column-span:all;padding-left:0;padding-right:0}
+#chk .sec,#chk>div[style]{break-inside:avoid}
+#chk .sec{margin:0 0 16px}#chk>div[style]{padding:0!important}
+#done .ok{max-width:640px;margin:0 auto}
+.sh{align-items:center}
+.sheet{max-width:600px;border-radius:24px;border:2px solid var(--gold2);max-height:88vh}
+.sheet img{height:280px}
+.sec{margin-left:0;margin-right:0}
+#pnl.on{display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;column-gap:28px;padding:0 32px 50px;align-content:start}
+#pnl>.bar{grid-column:1/-1;padding-left:0;padding-right:0}
+#pnl .ptabs{flex-direction:column;overflow:visible;padding:0;top:84px;align-self:start;gap:8px}
+#pnl .ptabs span{padding:13px 16px;font-size:15px;border-radius:14px}
+#pnlbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:0 18px;align-content:start}
+#pnlbody>*{margin:0 0 16px!important}
+#pnlbody>.sum,#pnlbody>.opt,#pnlbody>.warn{grid-column:1/-1}
+#pnlbody .sec{font-size:15px}
+.pact .go{font-size:13.5px;padding:10px 14px}
+}
+@media (min-width:1500px){
+#app{max-width:1500px}.fin{max-width:1500px}
+#list{grid-template-columns:repeat(3,1fr)}
+#pnlbody{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+}
+</style></head><body><div id="app">
 
 <div class="scr on" id="home">
 <div class="top"><span class="cb" onclick="go('acct')">👤<span id="who" style="font-size:12px;margin-left:6px;vertical-align:middle"></span></span><span class="cfgbtn" onclick="openEntrada()" title="Área da loja">⚙️</span><span class="cb" onclick="go('cart')">🛒<u class="cn">0</u></span></div>
 <div class="logo"><img id="logoimg" style="display:none;height:56px;max-width:160px;object-fit:contain"><svg id="chef" viewBox="0 0 120 80"><g style="fill:var(--gold)" stroke="#0006" stroke-width="2"><path d="M30 52c-14-2-20-14-14-24 5-8 15-9 22-4 3-12 14-18 24-14 5-6 17-6 22 2 8-2 17 4 17 14 0 8-5 13-13 14v14H30z"/></g><rect x="30" y="58" width="60" height="10" rx="3" style="fill:var(--gold2)" stroke="#0006" stroke-width="2"/></svg><h1 id="brand1">SHOGATSU<br>GRILL</h1><p>HAMBÚRGUERES · MASSAS · RISOTTOS</p></div>
 <div class="hero"><img class="b" src="img/baconfries.jpg"><img class="m" src="img/carbonara.jpg"><h2>Sabor que <span>conquista!</span></h2></div>
-<div class="cats"><div class="cat" onclick="menu('b')"><img src="img/t4.jpg"><b>Hambúrgueres</b><span>Artesanais e combos</span><i>›</i></div><div class="cat" onclick="menu('m')"><div class="slot" id="slot"><img id="slotimg" style="display:none"><span id="slotph">🍝</span><label class="pick" onclick="event.stopPropagation()">📷 Escolher foto<input type="file" accept="image/*" id="slotfile" hidden></label></div><b>Massas</b><span>Italianas e especiais</span><i>›</i></div></div>
+<div class="cats"><div class="cat" onclick="menu('b')"><img src="img/baconfries.jpg"><b>Hambúrgueres</b><span>Artesanais e combos</span><i>›</i></div><div class="cat" onclick="menu('m')"><div class="slot" id="slot"><img id="slotimg" style="display:none"><span id="slotph">🍝</span><label class="pick" onclick="event.stopPropagation()">📷 Escolher foto<input type="file" accept="image/*" id="slotfile" hidden></label></div><b>Massas</b><span>Italianas e especiais</span><i>›</i></div></div>
 <div class="cats" style="margin-top:10px;grid-template-columns:1fr"><div class="cat" onclick="menu('r')" style="display:flex;gap:10px;align-items:center"><div class="slot" id="slot2" style="width:120px;height:80px;flex:none"><img id="slotimg2" style="display:none"><span id="slotph2">🍚<br>sem foto</span><label class="pick" onclick="event.stopPropagation()">📷 Foto<input type="file" accept="image/*" id="slotfile2" hidden></label></div><div><b style="margin:0">Risottos</b><span>Cremosos, feitos na hora</span></div><i>›</i></div></div>
 <div class="offer" onclick="menu('b')"><div><em>OFERTA ESPECIAL</em><b>Combo do Chef</b><small>Burger + Batata + Refrigerante</small><strong>R$ 39,90</strong></div><img src="img/baconfries.jpg"></div>
 <div id="lojabar"></div>
-<div class="warn">Versão provisória: os pedidos ficam só neste aparelho (veja no ⚙️ → Painel do restaurante).</div>
 </div>
 
 <div class="scr" id="menu"><div class="bar"><i onclick="go('home')">‹</i><b>Cardápio</b><i class="cb" onclick="go('cart')">🛒<u class="cn">0</u></i></div>
@@ -109,7 +158,7 @@ body{background:#111;font-family:Inter,sans-serif;color:#fff;display:flex;justif
 <div class="sec sum" id="chksum"></div><div style="padding:0 14px"><button class="go full" onclick="finish()">Confirmar pedido</button></div></div>
 
 <div class="scr" id="pnl"><div class="bar"><i onclick="go('home')">‹</i><b>Painel</b><i></i></div><div class="ptabs" id="ptabs"></div><div id="pnlbody"></div></div>
-<div class="scr" id="done"><div class="ok"><div class="big">✅</div><h2>Pedido recebido!</h2><div class="sec" id="trk" style="text-align:left"></div><div id="dn" style="color:var(--muted);font-size:14px;line-height:1.6"></div><div class="sec sum" id="dsum" style="margin:16px 0;text-align:left"></div><div class="warn">Provisório: este pedido ficou só nesta tela, não foi enviado.</div><button class="go full" onclick="reset()">Novo pedido</button></div></div>
+<div class="scr" id="done"><div class="ok"><div class="big">✅</div><h2>Pedido recebido!</h2><div class="sec" id="trk" style="text-align:left"></div><div id="dn" style="color:var(--muted);font-size:14px;line-height:1.6"></div><div class="sec sum" id="dsum" style="margin:16px 0;text-align:left"></div><button class="go full" onclick="reset()">Novo pedido</button></div></div>
 
 <div class="fin" id="fin"><span class="cb" onclick="go('cart')" style="font-size:24px">🛒<u class="cn">0</u></span><div><small>Total:</small><b class="tt">R$ 0,00</b></div><button class="go" onclick="go('cart')">Ver pedido</button></div>
 <div class="sh" id="sh"><div class="sheet" id="sheet"></div></div>
@@ -185,7 +234,7 @@ const n=1000+Math.floor(Math.random()*900);
 $('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${g('f-nome')} · ${modo=='entrega'?'Entrega em '+g('f-rua')+', '+g('f-num')+' - '+g('f-bai'):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&g('f-troco')?' (troco para R$ '+g('f-troco')+')':''}<br><br>`+all().map(o=>o.q+'x '+o.x[0]).join('<br>');
 drawSum('dsum');saveOrder(n,sub()+fee());go('done')}
 function reset(){for(const k in Q)delete Q[k];go('home')}
-/* ---- conta do cliente (protótipo: dados só neste aparelho; no app real a senha fica protegida no servidor) ---- */
+/* ---- conta do cliente (dados no servidor; a senha é guardada protegida) ---- */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let TOK=LS.get('grill_tok',null),ME=LS.get('grill_me',null),regMode=false;
 async function api(path,opt){opt=opt||{};try{const r=await fetch('/api'+path,{method:opt.m||'GET',headers:Object.assign({'content-type':'application/json'},opt.tok?{authorization:'Bearer '+opt.tok}:{}),body:opt.b?JSON.stringify(opt.b):undefined});let d={};try{d=await r.json()}catch(e){}return{ok:r.ok,s:r.status,d}}catch(e){return{ok:false,s:0,d:{erro:'Sem conexão. Tente de novo.'}}}}
@@ -256,7 +305,7 @@ window['sync_'+key]=sync;
 $(fid).onchange=e=>{const f=e.target.files[0];if(!f||!ADM)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=async()=>{const c=document.createElement('canvas'),m=Math.min(1,700/Math.max(i.width,i.height));c.width=i.width*m;c.height=i.height*m;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.85);const x=await api('/admin/slot/'+key,{m:'PUT',tok:ADM,b:{data:u}});if(x.ok){CFG.sv[key]=x.d.v;sync()}else alert(x.d.erro||'Não foi possível enviar a foto.')};i.src=r.result};r.readAsDataURL(f)}}
 picker('slot','slotfile','slotimg','slotph','massas');picker('slot2','slotfile2','slotimg2','slotph2','risotos');
 
-/* ================= PAINEL DO RESTAURANTE (protótipo no mesmo aparelho) ================= */
+/* ================= PAINEL DO RESTAURANTE (pedidos no servidor, vistos de qualquer aparelho) ================= */
 let CFG={},ADM=null;try{ADM=sessionStorage.getItem('grill_adm')}catch(e){}
 CFG=Object.assign({aberto:true,horario:'18:00 às 23:30',min:25,taxa:8,tempo:'40 a 55 min',
  bairros:{'Centro':5,'Costazul':8,'Jardim Primavera':10,'Outro bairro (até 6 km)':12},

@@ -54,7 +54,7 @@ const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 const r2 = n => Math.round(n * 100) / 100;
 
-function secretOk(env) { return env.SESSION_SECRET && env.SESSION_SECRET.length >= 16 && env.ADMIN_PIN && String(env.ADMIN_PIN).length >= 6; }
+function secretOk(env) { return env.SESSION_SECRET && env.SESSION_SECRET.length >= 16 && env.ADMIN_PIN && String(env.ADMIN_PIN).length >= 4; }
 
 async function hmac(env, data) {
   const k = await crypto.subtle.importKey('raw', enc.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -241,9 +241,10 @@ async function perfil(env, tel) {
 /* ---------- painel (admin) ---------- */
 async function adminLogin(env, req) {
   let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
-  const ch = 'adm:' + ip(req);
-  if (await bloqueado(env, ch, 5)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
-  if (!safeEq(String(b.pin || ''), String(env.ADMIN_PIN))) { await falhou(env, ch, 900000); return err('PIN incorreto.', 401); }
+  const ch = 'adm:' + ip(req), gl = 'adm:todos';
+  // trava por IP (5 erros) e trava geral (20 erros em 15 min), por causa de PIN curto
+  if (await bloqueado(env, ch, 5) || await bloqueado(env, gl, 20)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
+  if (!safeEq(String(b.pin || ''), String(env.ADMIN_PIN))) { await falhou(env, ch, 900000); await falhou(env, gl, 900000); return err('PIN incorreto.', 401); }
   await limpar(env, ch);
   return json({ token: await signToken(env, { r: 'adm', e: Date.now() + 12 * 3600000 }) });
 }
@@ -323,7 +324,7 @@ async function garantirTabelas(env) {
 async function api(env, req) {
   const url = new URL(req.url), path = url.pathname.replace(/^\/api/, '') || '/', method = req.method;
   if (!env.DB) return err('Banco de dados (D1) não está ligado. Veja o PASSO-A-PASSO.', 500);
-  if (!secretOk(env)) return err('Faltam as variáveis ADMIN_PIN (mínimo 6) e SESSION_SECRET (mínimo 16). Veja o PASSO-A-PASSO.', 500);
+  if (!secretOk(env)) return err('Faltam as variáveis ADMIN_PIN (mínimo 4) e SESSION_SECRET (mínimo 16). Veja o PASSO-A-PASSO.', 500);
   try {
     await garantirTabelas(env);
     if (path === '/cardapio' && method === 'GET') return json({ cfg: cfgPublica(await getCfg(env)) });
