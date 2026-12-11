@@ -1085,4 +1085,11 @@ function mapaDesenha(){if(!MAPA||!POS)return;const vivos={},pts=[],ms=POS.motos.
  $('opmi').innerHTML=m?`<b>🏍 ${esc(m.nome)}</b><div style="color:#929292;font-size:12.5px;margin:3px 0 8px">${m.pos?(Date.now()-m.pos.t>120000?'⚠ Localização desatualizada · há '+ha(m.pos.t):'Última localização há '+ha(m.pos.t))+(m.pos.acc?' · precisão '+Math.round(m.pos.acc)+' m':''):'Sem GPS no momento'}</div>${m.pedidos.length?m.pedidos.map(o=>`<div style="padding:6px 0;border-top:1px solid #2a2a2a">#${o.n} ${esc(o.nome)} · ${ST[o.status][0]}<br><span style="color:#929292;font-size:12.5px">${esc(o.rua)}, ${esc(o.num)} · ${esc(o.bairro||'')}</span></div>`).join(''):'<span style="color:#929292">Sem entregas no momento.</span>'}`
   :`<b>${POS.motos.filter(x=>x.pos).length}</b> entregador(es) com GPS · <b>${POS.motos.reduce((a,x)=>a+x.pedidos.length,0)+POS.semMoto.length}</b> entrega(s) pendente(s)<div style="color:#929292;font-size:12.5px;margin-top:4px">Toque num entregador para ver as entregas dele.${POS.semMoto.length?' 📦 = sem entregador.':''}</div>`}
 if(tok)tela();else login()})();
+/* ---- modo pinça: pode dar zoom com 2 dedos e, ao soltar, volta sozinho ao tamanho da tela ---- */
+(function(){const vm=document.querySelector('meta[name=viewport]');if(!vm||!window.visualViewport)return;
+const BASE='width=device-width,initial-scale=1,viewport-fit=cover',livre=BASE+',minimum-scale=1,maximum-scale=5,user-scalable=yes';vm.setAttribute('content',livre);
+let t=null;function volta(){const v=window.visualViewport;if(!v||v.scale<=1.02)return;vm.setAttribute('content',BASE+',minimum-scale=1,maximum-scale=1');
+ setTimeout(()=>{vm.setAttribute('content',livre)},120)}
+const solta=e=>{if(e.touches&&e.touches.length>0)return;clearTimeout(t);t=setTimeout(volta,350)};
+document.addEventListener('touchend',solta,{passive:true});document.addEventListener('touchcancel',solta,{passive:true});document.addEventListener('gestureend',solta);})();
 </script></body></html>
