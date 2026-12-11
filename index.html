@@ -147,7 +147,19 @@ body{background:var(--bg)}
 @media (min-width:1024px){#pnlbody{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
 .gcard{background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:12px;margin-bottom:12px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips span{border:1px solid #333;border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}.chips span.on{background:var(--gold);color:#000;border-color:var(--gold)}
 .ord{display:inline-block;min-width:22px;height:22px;border-radius:50%;background:var(--gold);color:#000;font:700 13px/22px sans-serif;text-align:center;margin-right:4px}
-</style></head><body><div id="app">
+body.kds #app{display:none}#kds{display:none;position:fixed;inset:0;background:#0b0b0b;color:#fff;font-family:system-ui,sans-serif;flex-direction:column;z-index:50}body.kds #kds{display:flex}
+#kds header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#16110b;border-bottom:2px solid var(--gold2)}#kds header b{font-size:22px;letter-spacing:1px}#kds header .sp{flex:1}#kds header button{background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer}
+#kds .cnt{background:var(--gold2);color:#000;border-radius:20px;padding:4px 14px;font-weight:800}
+#kdsg{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-content:start}
+.kc{background:#17140f;border:2px solid #3a3226;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}.kc.at{border-color:#e6a100}.kc.at2{border-color:#e0372b;box-shadow:0 0 18px #e0372b66}
+.kc h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;font-size:24px}.kc h3 small{font-size:15px;color:#bbb;font-weight:600}
+.kc .tp{font-size:13px;font-weight:800;border-radius:8px;padding:3px 9px;align-self:flex-start;background:#2a2a2a}.kc .tp.e{background:#3a2a00;color:#ffc24d}
+.kc .it{font-size:20px;font-weight:700;line-height:1.25}.kc .it i{display:block;font-style:normal;font-size:15px;font-weight:500;color:#e6c27a;margin-left:14px}
+.kc .ob{background:#3a1d1d;border-radius:8px;padding:6px 9px;font-size:15px;color:#ffb4ab}
+.kc .pr{margin-top:auto;background:#1f9d55;color:#fff;border:0;border-radius:14px;padding:18px;font-size:26px;font-weight:900;cursor:pointer}.kc .pr:active{transform:scale(.98)}.kc .pr:disabled{opacity:.5}
+#kdsp{padding:8px 16px 12px;border-top:1px solid #2a2a2a;font-size:13px;color:#aaa;display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:44px}#kdsp button{background:#222;color:#ddd;border:1px solid #444;border-radius:8px;padding:5px 10px;cursor:pointer}
+#kdsl{margin:auto;max-width:340px;text-align:center;padding:30px}#kdsl input{width:100%;font-size:26px;text-align:center;padding:12px;border-radius:12px;border:1px solid #444;background:#000;color:#fff;margin:14px 0}#kdsl button{width:100%;font-size:20px;padding:14px;border:0;border-radius:12px;background:var(--gold2);font-weight:800;cursor:pointer}
+</style></head><body><div id="kds"></div><div id="app">
 
 <div class="scr on" id="home">
 <div class="top"><span class="cb" onclick="go('acct')">👤<span id="who" style="font-size:12px;margin-left:6px;vertical-align:middle"></span></span><span class="cfgbtn" onclick="openEntrada()" title="Área da loja">⚙️</span><span class="cb" onclick="go('cart')">🛒<u class="cn">0</u></span></div>
@@ -893,4 +905,29 @@ async function motLoad(){if(!MT)return motLogin();if(cur()!='mot')go('mot');if(_
 setInterval(()=>{if(!document.hidden&&cur()=='mot'&&MT&&!(MD&&DMAP&&false))motLoad()},MD?9000:6000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur()=='mot'&&MT){motLoad();try{if(navigator.wakeLock&&GW!==null)navigator.wakeLock.request('screen').then(w=>{WL=w}).catch(()=>{})}catch(e){}}});
 applyCfg();loadPublic();if(/[?&](entregador|e=\d)/.test(location.search)){const mf=document.createElement('link');mf.rel='manifest';mf.href='/entregador.webmanifest';document.head.appendChild(mf);document.title='Entregas · Shogatsu Grill';MT?motLoad():motLogin()}if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
+
+/* ---- KDS / tela da cozinha e caixa (/?cozinha): só o botão PRONTO ---- */
+(function(){if(!/[?&]cozinha/.test(location.search))return;
+document.body.classList.add('kds');document.title='Cozinha · Shogatsu Grill';
+const K=$('kds');let tok=null,som=true,vistos=null,timer=null,lista=[];try{tok=sessionStorage.getItem('grill_adm')}catch(e){}
+const mm=ms=>Math.max(0,Math.floor(ms/60000));
+function bp(){if(!som)return;try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=988;g.gain.value=.2;o.start();setTimeout(()=>{o.frequency.value=1319},200);setTimeout(()=>{o.stop();a.close()},500)}catch(e){}}
+function login(msg){clearInterval(timer);K.innerHTML=`<div id="kdsl"><h2>🍳 Cozinha · ${esc(TH.nome||'Shogatsu Grill')}</h2><p style="color:#aaa">Digite o PIN do painel</p><input id="kp" type="password" inputmode="numeric" autocomplete="off"><div id="km" style="color:#ffb4ab;min-height:22px;margin-bottom:8px">${msg||''}</div><button id="kb2">Entrar</button></div>`;
+ const go_=async()=>{const r=await api('/admin/login',{m:'POST',b:{pin:$('kp').value}});if(r.ok&&r.d.token){tok=r.d.token;try{sessionStorage.setItem('grill_adm',tok)}catch(e){}tela()}else $('km').textContent=r.d.erro||'PIN incorreto.'};
+ $('kb2').onclick=go_;$('kp').onkeydown=e=>{if(e.key=='Enter')go_()};$('kp').focus()}
+function tela(){K.innerHTML=`<header><b>🍳 COZINHA</b><span class="cnt" id="kn">0</span><span class="sp"></span><span id="kt" style="color:#aaa"></span><button id="ks">🔔 Som: ligado</button><button id="kf">⛶ Tela cheia</button><button id="kx">Sair</button></header><div id="kdsg"></div><div id="kdsp"></div>`;
+ $('ks').onclick=()=>{som=!som;$('ks').textContent='🔔 Som: '+(som?'ligado':'desligado');if(som)bp()};
+ $('kf').onclick=()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen()};
+ $('kx').onclick=()=>{tok=null;try{sessionStorage.removeItem('grill_adm')}catch(e){}login()};
+ $('kdsg').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;b.disabled=true;const r=await api('/admin/pedido/'+b.dataset.p+'/status',{m:'POST',tok,b:{status:'pronto'}});if(!r.ok){alert(r.d.erro||'Erro ao marcar.');b.disabled=false}else carregar()};
+ $('kdsp').onclick=async e=>{const b=e.target.closest('[data-u]');if(!b)return;b.disabled=true;await api('/admin/pedido/'+b.dataset.u+'/status',{m:'POST',tok,b:{status:'preparo'}});carregar()};
+ carregar();clearInterval(timer);timer=setInterval(carregar,5000)}
+async function carregar(){const r=await api('/admin/pedidos',{tok});if(r.s==401||r.s==403){return login('Sessão expirada. Entre de novo.')}if(!r.ok)return;lista=r.d.pedidos||[];const agora=r.d.agora||Date.now();
+ const fila=lista.filter(o=>['novo','aceito','preparo'].includes(o.status)).sort((a,b)=>a.t-b.t),prontos=lista.filter(o=>o.status=='pronto').slice(-6).reverse();
+ const ids=new Set(fila.map(o=>o.n));if(vistos){if(fila.some(o=>!vistos.has(o.n)))bp()}vistos=ids;
+ if(!$('kdsg'))return;$('kn').textContent=fila.length;$('kt').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ $('kdsg').innerHTML=fila.map(o=>{const m=mm(agora-o.t),cl=m>=25?'at2':m>=12?'at':'';return`<div class="kc ${cl}"><h3><span>#${o.n}</span><small>${m} min · ${new Date(o.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></h3><span class="tp ${o.modo=='entrega'?'e':''}">${o.modo=='entrega'?'🛵 ENTREGA':'🛍 RETIRADA'} · ${esc(o.nome||'')}</span>
+ ${(o.itens||[]).map(i=>`<div class="it">${i.q}x ${esc(i.nome)}${(i.op||[]).map(g=>`<i>• ${esc(g.o.join(', '))}</i>`).join('')}</div>`).join('')}${o.obs?`<div class="ob">⚠ ${esc(o.obs)}</div>`:''}<button class="pr" data-p="${o.n}">✅ PRONTO</button></div>`}).join('')||'<p style="color:#777;font-size:22px;grid-column:1/-1;text-align:center;margin-top:12vh">Nenhum pedido na fila 🎉</p>';
+ $('kdsp').innerHTML=prontos.length?'Prontos agora: '+prontos.map(o=>`<button data-u="${o.n}" title="Voltar para a fila">#${o.n} ↩</button>`).join(''):''}
+if(tok)tela();else login()})();
 </script></body></html>
