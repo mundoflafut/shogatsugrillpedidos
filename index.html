@@ -283,7 +283,18 @@ if(!n||t.length<10)return msg('Informe nome e WhatsApp com DDD.');if(!/^\d{4}$/.
 const r=await api('/conta/cadastro',{m:'POST',b:{nome:n,tel:t,pin:p}});if(!r.ok)return msg(r.d.erro||'Erro ao criar conta.');TOK=r.d.token;ME=r.d.perfil;LS.set('grill_tok',TOK);LS.set('grill_me',ME);drawAcct()}
 async function login(){const t=dig($('a-tel').value),p=$('a-pin').value;const r=await api('/conta/login',{m:'POST',b:{tel:t,pin:p}});if(!r.ok)return msg(r.d.erro||'Erro ao entrar.');TOK=r.d.token;ME=r.d.perfil;LS.set('grill_tok',TOK);LS.set('grill_me',ME);drawAcct()}
 function logout(){TOK=null;ME=null;LS.set('grill_tok',null);LS.set('grill_me',null);drawAcct()}
-function prefill(){const u=me();if(u){if(!$('f-nome').value)$('f-nome').value=u.nome;if(!$('f-tel').value)$('f-tel').value=u.tel;if(u.end&&!$('f-rua').value){$('f-rua').value=u.end.rua||'';$('f-num').value=u.end.num||'';if(u.end.bai){const op=[...$('f-bai').options].find(x=>x.value.split(' · ')[0]==u.end.bai);if(op)$('f-bai').value=op.value}}}}
+function dadosSalvos(){const u=me(),g=LS.get('grill_dados',{});return u?Object.assign({},g,{nome:u.nome,tel:u.tel},u.end||{}):g}
+function prefill(){const d=dadosSalvos(),set=(id,v)=>{if(v&&!$(id).value)$(id).value=v};
+ set('f-nome',d.nome);set('f-tel',d.tel);
+ if(d.rua&&!$('f-rua').value){set('f-rua',d.rua);set('f-num',d.num);set('f-comp',d.comp);
+  const m=ENT().modo;
+  if(m=='bairro'&&d.bai){const op=[...$('f-bai').options].find(x=>x.value.split(' · ')[0]==d.bai);if(op)$('f-bai').value=op.value}
+  else if(m=='cep'&&d.cep){$('f-cep').value=d.cep.length==8?d.cep.slice(0,5)+'-'+d.cep.slice(5):d.cep;set('f-bai2',d.bai);calcFrete()}
+  else if(m=='km'&&d.lat!=null){set('f-cep',d.cep);set('f-bai2',d.bai);FR.lat=d.lat;FR.lng=d.lng;calcFrete()}
+  if(m=='bairro'&&d.cep)set('f-cep',d.cep.length==8?d.cep.slice(0,5)+'-'+d.cep.slice(5):d.cep)}
+ if(d.pg){const sp=document.querySelector('#pg span[data-v="'+d.pg+'"]');if(sp&&!sp.classList.contains('on'))sp.click()}
+ drawSum('chksum')}
+function guardarDados(b){LS.set('grill_dados',{nome:b.nome,tel:b.tel,rua:b.rua,num:b.num,comp:b.comp,bai:b.bairro,cep:b.cep?String(b.cep).replace(/\D/g,''):'',lat:b.lat,lng:b.lng,pg:b.pg})}
 function saveOrder(){loadMe()}
 setWho();loadMe();
 
@@ -369,11 +380,18 @@ async function calcFrete(){const e=ENT();if(e.modo=='bairro')return;
  const r=await api('/frete',{m:'POST',b});
  if(r.ok){FR.ok=true;FR.taxa=r.d.taxa;FR.area=r.d.area;frm('✓ Entrega para '+r.d.area+': '+R(r.d.taxa),'#6fcf8f')}else{FR.ok=false;frm(r.d.erro||'Não foi possível calcular a entrega.','#e0372b')}
  drawSum('chksum')}
-async function buscaCep(){const c=$('f-cep').value.replace(/\D/g,'');if(c.length!=8)return;
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+async function buscaCep(){const c=$('f-cep').value.replace(/\D/g,'');if(c.length!=8)return;frm('Buscando endereço…');
  try{const r=await fetch('https://viacep.com.br/ws/'+c+'/json/'),d=await r.json();
-  if(d&&!d.erro){if(d.logradouro&&!$('f-rua').value)$('f-rua').value=d.logradouro;if(d.bairro&&ENT().modo!='bairro')$('f-bai2').value=d.bairro;FR.cidade=(d.localidade||'')+' '+(d.uf||'')}
-  else if(ENT().modo=='cep')frm('CEP não encontrado, mas vamos conferir a área.','var(--muted)')}catch(e){}}
-$('f-cep').addEventListener('input',async e=>{let v=e.target.value.replace(/\D/g,'').slice(0,8);e.target.value=v.length>5?v.slice(0,5)+'-'+v.slice(5):v;FR.ok=false;if(v.length==8){await buscaCep();if(ENT().modo=='cep')calcFrete();else if(ENT().modo=='km'&&FR.lat==null&&$('f-num').value)geoEndereco()}else drawSum('chksum')});
+  if(!d||d.erro){frm('CEP não encontrado. Confira os números ou preencha o endereço à mão.','#e0372b');return false}
+  $('f-rua').value=d.logradouro||'';$('f-num').value='';$('f-comp').value='';FR.lat=null;FR.lng=null;FR.ok=false;FR.cidade=(d.localidade||'')+' '+(d.uf||'');
+  if(ENT().modo=='bairro'){const o=[...$('f-bai').options].find(x=>x.value&&norm(x.value.split(' · ')[0])==norm(d.bairro));
+   if(o){$('f-bai').value=o.value;drawSum('chksum');frm('✓ '+(d.logradouro||'Endereço')+(d.bairro?', '+d.bairro:'')+' — confira e informe o número.','#6fcf8f')}
+   else{$('f-bai').value='';drawSum('chksum');frm((d.bairro?'O bairro "'+d.bairro+'"':'O bairro')+' não está na lista de entrega. Escolha o bairro mais próximo ou fale com a loja.','#e0372b')}}
+  else{if(d.bairro)$('f-bai2').value=d.bairro;if(ENT().modo=='km')frm('✓ Endereço encontrado. Informe o número para calcular a entrega.','#6fcf8f')}
+  if(d.logradouro)$('f-num').focus();return true}
+ catch(e){frm('Não consegui buscar o CEP agora. Preencha o endereço à mão.','#e0372b');return false}}
+$('f-cep').addEventListener('input',async e=>{let v=e.target.value.replace(/\D/g,'').slice(0,8);e.target.value=v.length>5?v.slice(0,5)+'-'+v.slice(5):v;FR.ok=false;if(v.length==8){const ok=await buscaCep();if(ENT().modo=='cep')calcFrete();else if(ENT().modo=='km'&&ok&&$('f-num').value){FR.lat=null;geoEndereco()}}else drawSum('chksum')});
 function geoUsar(){if(!navigator.geolocation){frm('Seu aparelho não permite localização. Use "Localizar pelo endereço".','#e0372b');return}
  frm('Buscando sua localização…');navigator.geolocation.getCurrentPosition(p=>{FR.lat=p.coords.latitude;FR.lng=p.coords.longitude;calcFrete()},()=>frm('Não consegui sua localização. Libere o acesso ou use "Localizar pelo endereço".','#e0372b'),{enableHighAccuracy:true,timeout:12000})}
 async function geoEndereco(){const rua=$('f-rua').value.trim(),num=$('f-num').value.trim();if(!rua||!num){frm('Preencha rua e número primeiro.','#e0372b');return}
@@ -401,7 +419,7 @@ async function finish(){const g=i=>$(i).value.trim();if(_busy)return;
  const body={nome:g('f-nome'),tel:dig(g('f-tel')),modo,rua:g('f-rua'),num:g('f-num'),comp:g('f-comp'),bairro:modo=='entrega'?baiNome():'',cep:g('f-cep'),lat:FR.lat,lng:FR.lng,resg:RESG,pg,troco:g('f-troco'),obs:g('f-obs'),cup:CUP?CUP.cod:'',itens:all().map(x=>({nome:x.x[0],q:x.q}))};
  const r=await api('/pedido',{m:'POST',b:body,tok:TOK});_busy=false;
  if(!r.ok){alert(r.d.erro||'Não foi possível enviar o pedido. Tente de novo.');if(r.s==400)loadPublic();return}
- const n=r.d.n;LASTN=n;LASTTEL=body.tel;
+ const n=r.d.n;LASTN=n;LASTTEL=body.tel;if(modo=='entrega')guardarDados(body);else{const o=LS.get('grill_dados',{});o.nome=body.nome;o.tel=body.tel;o.pg=body.pg;LS.set('grill_dados',o)}
  $('dn').innerHTML=`Pedido <b style="color:#fff">#${n}</b><br>${esc(body.nome)} · ${modo=='entrega'?'Entrega em '+esc(body.rua)+', '+esc(body.num)+' - '+esc(body.bairro):'Retirada no balcão'}<br>Pagamento: ${pg}${pg=='Dinheiro'&&body.troco?' (troco para R$ '+esc(body.troco)+')':''}<br><br>`+all().map(x=>x.q+'x '+x.x[0]).join('<br>');
  $('dsum').innerHTML=`<div><span>Subtotal</span><span>${R(r.d.sub)}</span></div>${r.d.desc?`<div><span>Cupom ${esc(body.cup)}</span><span>− ${R(r.d.desc)}</span></div>`:''}<div><span>${modo=='entrega'?'Taxa de entrega':'Retirada'}</span><span>${R(r.d.fee)}</span></div><div class="t"><span>Total</span><b>${R(r.d.total)}</b></div>`;
  saveOrder();go('done');LASTST='';$('trk').innerHTML='';LASTCH=-1;trk();CUP=null;RESG=null;$('f-cup').value='';$('cupmsg').textContent=''}

@@ -269,10 +269,14 @@ async function criarPedido(env, req) {
   const n = 1000 + r.meta.last_row_id;
   await falhou(env, 'ped:' + ip(req), 3600000); // conta pedidos por IP (limite 30/h)
   if (cli) {
-    const upd = ['UPDATE clientes SET pontos=pontos+?'];
-    const args = [Math.floor(total)];
-    if (modo === 'entrega') { upd.push(', end_json=?'); args.push(JSON.stringify({ rua, num, bai: bairro })); }
-    await env.DB.prepare(upd.join('') + ' WHERE tel=?').bind(...args, cli.s).run();
+    const ant = await env.DB.prepare('SELECT end_json FROM clientes WHERE tel=?').bind(cli.s).first();
+    let end = {}; try { end = ant && ant.end_json ? JSON.parse(ant.end_json) : {}; } catch (e) { }
+    end.pg = pg; end.troco = dados.troco;
+    if (modo === 'entrega') {
+      const la = +b.lat, lo = +b.lng, geo = Number.isFinite(la) && Number.isFinite(lo) && (la || lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
+      end = { ...end, rua, num, comp, bai: bairro, cep: dados.cep, lat: geo ? la : null, lng: geo ? lo : null };
+    }
+    await env.DB.prepare('UPDATE clientes SET pontos=pontos+?, end_json=? WHERE tel=?').bind(Math.floor(total), JSON.stringify(end), cli.s).run();
   }
   return json({ n, total, sub, fee, desc, status: 'novo' });
 }
