@@ -34,8 +34,12 @@ const DEFAULT_CFG = {
     entregue: '{nome}, pedido #{n} entregue. Obrigado e bom apetite!',
     cancelado: '{nome}, infelizmente precisamos cancelar o pedido #{n}. Fale com a gente por aqui.'
   },
-  imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true },
+  imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true, agente: false, agenteDesde: 0 },
   itens: {},
+  ent: { modo: 'bairro', cepFaixas: [], lat: 0, lng: 0, kmFaixas: [{ ate: 3, taxa: 6 }, { ate: 6, taxa: 10 }, { ate: 10, taxa: 15 }], gratis: 0 },
+  camp: { ativo: false, titulo: '', texto: '', cupom: '' },
+  fidel: { ativo: true, resgates: [{ pts: 100, desc: 10 }, { pts: 200, desc: 25 }] },
+  whats: '',
   theme: { nome: 'SHOGATSU GRILL', gold: '#f2b32a', gold2: '#c98a00', bg: '#050403', card: '#15110b', acc: '#b3180f' },
   sv: {}
 };
@@ -122,10 +126,10 @@ async function getCfg(env) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k='cfg'").first();
   let c = {};
   try { c = r ? JSON.parse(r.v) : {}; } catch (e) { }
-  return { ...DEFAULT_CFG, ...c, theme: { ...DEFAULT_CFG.theme, ...(c.theme || {}) }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
+  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: { ...DEFAULT_CFG.theme, ...(c.theme || {}) }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
-  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, theme: c.theme, sv: c.sv };
+  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
 }
 function limparCfg(b, atual) {
   const n = (v, d) => (Number.isFinite(+v) && +v >= 0 && +v < 100000 ? +v : d);
@@ -142,7 +146,19 @@ function limparCfg(b, atual) {
   }
   if (Array.isArray(b.cupons)) o.cupons = b.cupons.slice(0, 50).map(c => ({ cod: str(c.cod, 20).toUpperCase(), tipo: c.tipo === 'R$' ? 'R$' : '%', val: n(c.val, 0) })).filter(c => c.cod && c.val > 0);
   if (b.msgs && typeof b.msgs === 'object') { o.msgs = { ...atual.msgs }; for (const k of STATUS) if (k in b.msgs) o.msgs[k] = str(b.msgs[k], 400); }
-  if (b.imp && typeof b.imp === 'object') o.imp = { nome: str(b.imp.nome, 40), largura: b.imp.largura === '58mm' ? '58mm' : '80mm', vias: Math.min(5, Math.max(1, parseInt(b.imp.vias) || 1)), auto: !!b.imp.auto };
+  if (b.imp && typeof b.imp === 'object') o.imp = { nome: str(b.imp.nome, 40), largura: b.imp.largura === '58mm' ? '58mm' : '80mm', vias: Math.min(5, Math.max(1, parseInt(b.imp.vias) || 1)), auto: !!b.imp.auto, agente: !!b.imp.agente, agenteDesde: b.imp.agente && !atual.imp.agente ? Date.now() : (atual.imp.agenteDesde || 0) };
+  if (b.ent && typeof b.ent === 'object') {
+    const e = b.ent, a = atual.ent, lat = +e.lat, lng = +e.lng;
+    o.ent = {
+      modo: ['bairro', 'cep', 'km'].includes(e.modo) ? e.modo : a.modo,
+      cepFaixas: Array.isArray(e.cepFaixas) ? e.cepFaixas.slice(0, 40).map(f => ({ nome: str(f.nome, 40), de: +dig(f.de) || 0, ate: +dig(f.ate) || 0, taxa: n(f.taxa, 0) })).filter(f => f.de && f.ate >= f.de) : a.cepFaixas,
+      kmFaixas: Array.isArray(e.kmFaixas) ? e.kmFaixas.slice(0, 20).map(f => ({ ate: n(f.ate, 0), taxa: n(f.taxa, 0) })).filter(f => f.ate > 0).sort((x, y) => x.ate - y.ate) : a.kmFaixas,
+      lat: Math.abs(lat) <= 90 ? lat || 0 : a.lat, lng: Math.abs(lng) <= 180 ? lng || 0 : a.lng, gratis: n(e.gratis, 0)
+    };
+  }
+  if (b.camp && typeof b.camp === 'object') o.camp = { ativo: !!b.camp.ativo, titulo: str(b.camp.titulo, 60), texto: str(b.camp.texto, 200), cupom: str(b.camp.cupom, 20).toUpperCase() };
+  if (b.fidel && typeof b.fidel === 'object') o.fidel = { ativo: !!b.fidel.ativo, resgates: (Array.isArray(b.fidel.resgates) ? b.fidel.resgates : atual.fidel.resgates).slice(0, 6).map(r => ({ pts: Math.round(n(r.pts, 0)), desc: n(r.desc, 0) })).filter(r => r.pts > 0 && r.desc > 0) };
+  if ('whats' in b) o.whats = dig(b.whats).slice(0, 13);
   if (b.itens && typeof b.itens === 'object') {
     const it = {};
     for (const k of Object.keys(b.itens)) if (k in CATALOGO) { const v = b.itens[k] || {}; it[k] = {}; if (+v.preco > 0 && +v.preco < 10000) it[k].preco = r2(+v.preco); if (v.disp === false) it[k].disp = false; }
@@ -159,6 +175,37 @@ const saveCfg = (env, c) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUE
 function precoItem(cfg, nome) {
   const o = cfg.itens[nome] || {};
   return { preco: o.preco > 0 ? o.preco : CATALOGO[nome], disp: o.disp !== false };
+}
+/* ---------- frete (calculado sempre no servidor) ---------- */
+function km(a, b, c, d) {
+  const R_ = 6371, t = x => x * Math.PI / 180, dl = t(c - a), dg = t(d - b);
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(dg / 2) ** 2;
+  return 2 * R_ * Math.asin(Math.sqrt(h));
+}
+function calcFrete(cfg, b, sub) {
+  const e = cfg.ent; let taxa, area = '', dist = null;
+  if (e.modo === 'cep') {
+    const cep = +dig(b.cep).slice(0, 8);
+    if (dig(b.cep).length !== 8) return { erro: 'Informe o CEP com 8 números.' };
+    const f = e.cepFaixas.find(x => cep >= x.de && cep <= x.ate);
+    if (!f) return { erro: 'CEP fora da área de entrega.' };
+    taxa = f.taxa; area = f.nome;
+  } else if (e.modo === 'km') {
+    const la = +b.lat, lo = +b.lng;
+    if (!e.lat || !e.lng) return { erro: 'A loja ainda não configurou o ponto de partida da entrega.' };
+    if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 || (!la && !lo)) return { erro: 'Não foi possível localizar o endereço. Use "Usar minha localização".' };
+    dist = Math.round(km(e.lat, e.lng, la, lo) * 10) / 10;
+    const f = e.kmFaixas.find(x => dist <= x.ate);
+    if (!f) return { erro: 'Endereço fora da área de entrega (' + dist.toString().replace('.', ',') + ' km).' };
+    taxa = f.taxa; area = dist.toString().replace('.', ',') + ' km';
+  } else {
+    const bairro = str(b.bairro, 60);
+    if (!(bairro in cfg.bairros)) return { erro: 'Bairro fora da área de entrega.' };
+    taxa = cfg.bairros[bairro]; area = bairro;
+  }
+  let gratis = false;
+  if (e.gratis > 0 && sub >= e.gratis) { taxa = 0; gratis = true; }
+  return { taxa: r2(taxa), area, dist, gratis };
 }
 function calcDesc(cup, sub) {
   if (!cup) return 0;
@@ -182,9 +229,7 @@ async function criarPedido(env, req) {
   let rua = '', num = '', comp = '', bairro = '', fee = 0;
   if (modo === 'entrega') {
     rua = str(b.rua, 120); num = str(b.num, 12); comp = str(b.comp, 60); bairro = str(b.bairro, 60);
-    if (!rua || !num || !bairro) return err('Preencha rua, número e bairro.');
-    if (!(bairro in cfg.bairros)) return err('Bairro fora da área de entrega.');
-    fee = cfg.bairros[bairro];
+    if (!rua || !num || (!bairro && cfg.ent.modo === 'bairro')) return err('Preencha rua, número e bairro.');
   }
   if (!Array.isArray(b.itens) || !b.itens.length || b.itens.length > 40) return err('Carrinho vazio.');
   const itens = []; let sub = 0;
@@ -198,14 +243,31 @@ async function criarPedido(env, req) {
   }
   sub = r2(sub);
   if (sub < cfg.min) return err('Pedido mínimo: R$ ' + cfg.min.toFixed(2).replace('.', ','));
+  let area = '', dist = null;
+  if (modo === 'entrega') {
+    const f = calcFrete(cfg, b, sub); if (f.erro) return err(f.erro);
+    fee = f.taxa; area = f.area; dist = f.dist; if (!bairro) bairro = area;
+  }
   let cup = null; const cod = str(b.cup, 20).toUpperCase();
   if (cod) { cup = cfg.cupons.find(c => c.cod === cod); if (!cup) return err('Cupom inválido.'); }
-  const desc = calcDesc(cup, sub), total = r2(sub - desc + fee), now = Date.now();
-  const dados = { nome, tel, rua, num, comp, bairro, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', hist: [['novo', now]] };
+  const cli = await readToken(env, req, 'cli');
+  let resg = null, ptsGasto = 0, descCup = calcDesc(cup, sub);
+  if (b.resg != null && b.resg !== '') {
+    if (!cli) return err('Entre na sua conta para trocar pontos.');
+    resg = cfg.fidel.ativo ? cfg.fidel.resgates[+b.resg] : null;
+    if (!resg) return err('Troca de pontos inválida.');
+    ptsGasto = resg.pts;
+  }
+  const descPts = resg ? r2(Math.min(sub - descCup, resg.desc)) : 0;
+  const desc = r2(descCup + descPts), total = r2(sub - desc + fee), now = Date.now();
+  if (ptsGasto) {
+    const u = await env.DB.prepare('UPDATE clientes SET pontos=pontos-? WHERE tel=? AND pontos>=?').bind(ptsGasto, cli.s, ptsGasto).run();
+    if (!u.meta.changes) return err('Pontos insuficientes.');
+  }
+  const dados = { nome, tel, rua, num, comp, bairro, cep: dig(b.cep).slice(0, 8), dist, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', pts: ptsGasto, hist: [['novo', now]] };
   const r = await env.DB.prepare('INSERT INTO pedidos(t,tel,status,modo,total,dados) VALUES(?,?,?,?,?,?)').bind(now, tel, 'novo', modo, total, JSON.stringify(dados)).run();
   const n = 1000 + r.meta.last_row_id;
   await falhou(env, 'ped:' + ip(req), 3600000); // conta pedidos por IP (limite 30/h)
-  const cli = await readToken(env, req, 'cli');
   if (cli) {
     const upd = ['UPDATE clientes SET pontos=pontos+?'];
     const args = [Math.floor(total)];
@@ -215,13 +277,49 @@ async function criarPedido(env, req) {
   return json({ n, total, sub, fee, desc, status: 'novo' });
 }
 
+async function pedidoDoCliente(env, req, n) {
+  const tel = dig(new URL(req.url).searchParams.get('t')), id = n - 1000;
+  if (!(id > 0) || tel.length < 10) return null;
+  const r = await env.DB.prepare('SELECT id,status,modo,tel,dados FROM pedidos WHERE id=?').bind(id).first();
+  return r && r.tel === tel ? r : null;
+}
 async function acompanhar(env, req, n) {
-  const url = new URL(req.url), tel = dig(url.searchParams.get('t'));
-  const id = n - 1000;
-  if (!(id > 0) || tel.length < 10) return err('Pedido não encontrado.', 404);
-  const r = await env.DB.prepare('SELECT id,status,modo,tel FROM pedidos WHERE id=?').bind(id).first();
-  if (!r || r.tel !== tel) return err('Pedido não encontrado.', 404);
-  return json({ n, status: r.status, modo: r.modo });
+  const r = await pedidoDoCliente(env, req, n);
+  if (!r) return err('Pedido não encontrado.', 404);
+  const d = JSON.parse(r.dados);
+  return json({ n, status: r.status, modo: r.modo, chat: (d.chat || []).slice(-30), av: d.av || null, moto: d.motoNome || '' });
+}
+const ENCERRADO = ['entregue', 'retirado', 'cancelado'];
+async function salvarDados(env, id, d) { await env.DB.prepare('UPDATE pedidos SET dados=? WHERE id=?').bind(JSON.stringify(d), id).run(); }
+async function msgCliente(env, req, n) {
+  const r = await pedidoDoCliente(env, req, n);
+  if (!r) return err('Pedido não encontrado.', 404);
+  let b; try { b = await req.json(); } catch (e) { return err('Mensagem inválida.'); }
+  const txt = str(b.texto, 300); if (!txt) return err('Escreva a mensagem.');
+  const ch = 'msg:' + r.id; if (await bloqueado(env, ch, 20)) return err('Muitas mensagens. Aguarde um pouco.', 429);
+  const d = JSON.parse(r.dados); d.chat = d.chat || [];
+  if (d.chat.length >= 60) return err('Limite de mensagens deste pedido atingido.');
+  d.chat.push(['c', txt, Date.now()]); await salvarDados(env, r.id, d); await falhou(env, ch, 3600000);
+  return json({ ok: true });
+}
+async function avaliar(env, req, n) {
+  const r = await pedidoDoCliente(env, req, n);
+  if (!r) return err('Pedido não encontrado.', 404);
+  if (!['entregue', 'retirado'].includes(r.status)) return err('Você pode avaliar depois que o pedido for entregue.');
+  let b; try { b = await req.json(); } catch (e) { return err('Avaliação inválida.'); }
+  const nota = parseInt(b.nota); if (!(nota >= 1 && nota <= 5)) return err('Escolha de 1 a 5 estrelas.');
+  const d = JSON.parse(r.dados); if (d.av) return err('Este pedido já foi avaliado.');
+  d.av = { nota, txt: str(b.txt, 300), t: Date.now() }; await salvarDados(env, r.id, d);
+  await env.DB.prepare('INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)').bind('nota', '{"s":0,"n":0}').run();
+  const k = JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k='nota'").first()).v);
+  k.s += nota; k.n += 1;
+  await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('nota',?)").bind(JSON.stringify(k)).run();
+  return json({ ok: true });
+}
+async function notaPublica(env) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k='nota'").first();
+  if (!r) return null; const k = JSON.parse(r.v);
+  return k.n >= 3 ? { media: Math.round(k.s / k.n * 10) / 10, n: k.n } : null;
 }
 
 /* ---------- conta do cliente ---------- */
@@ -274,6 +372,116 @@ async function admOk(env, req) {
   if (!t) return false;
   return t.pv === (await pinInfo(env)).hash.slice(0, 12);
 }
+/* ---------- impressão sem navegador (agente no computador da cozinha) ---------- */
+function ticketTexto(o, nome, cols) {
+  const L = [], R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ','), ln = (a, b) => a + ' '.repeat(Math.max(1, cols - a.length - String(b).length)) + b;
+  const dt = new Date(o.t - 3 * 3600000).toISOString(), hora = dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ' + dt.slice(11, 16);
+  L.push('='.repeat(cols), String(nome).toUpperCase(), '='.repeat(cols), 'PEDIDO #' + o.n, hora, o.modo === 'entrega' ? 'ENTREGA' : 'RETIRADA', '-'.repeat(cols));
+  for (const i of o.itens) L.push(ln(i.q + 'x ' + i.nome, R(i.q * i.preco)));
+  L.push('-'.repeat(cols), ln('Subtotal', R(o.sub)));
+  if (o.desc) L.push(ln('Descontos', '-' + R(o.desc)));
+  if (o.modo === 'entrega') L.push(ln('Entrega', R(o.fee)));
+  L.push(ln('TOTAL', R(o.total)), '-'.repeat(cols), 'Cliente: ' + o.nome, 'Tel: ' + o.tel);
+  if (o.modo === 'entrega') L.push('End: ' + o.rua + ', ' + o.num + (o.comp ? ' (' + o.comp + ')' : ''), 'Bairro: ' + (o.bairro || ''));
+  L.push('Pgto: ' + o.pg + (o.pg === 'Dinheiro' && o.troco ? ' (troco p/ ' + o.troco + ')' : ''));
+  if (o.obs) L.push('OBS: ' + o.obs);
+  L.push('='.repeat(cols));
+  return L.join('\n');
+}
+async function chaveImpressao(env, criar) {
+  let r = await env.DB.prepare("SELECT v FROM kv WHERE k='pkey'").first();
+  if (!r || criar) { const k = hex(crypto.getRandomValues(new Uint8Array(16))); await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('pkey',?)").bind(k).run(); return k; }
+  return r.v;
+}
+async function printApi(env, req, path, method) {
+  const ch = 'pk:' + ip(req);
+  if (await bloqueado(env, ch, 10)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
+  const k = await chaveImpressao(env, false);
+  if (!safeEq(req.headers.get('x-print-key') || '', k)) { await falhou(env, ch, 900000); return err('Chave de impressão incorreta.', 401); }
+  const cfg = await getCfg(env);
+  if (path === '/print/pendentes' && method === 'GET') {
+    if (!cfg.imp.agente) return json({ ativo: false, tickets: [] });
+    const desde = Math.max(cfg.imp.agenteDesde || 0, Date.now() - 6 * 3600000);
+    const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id LIMIT 60').bind(desde).all();
+    const cols = cfg.imp.largura === '58mm' ? 32 : 42;
+    const tickets = results.map(linha).filter(o => !o.pr && o.status !== 'cancelado').slice(0, 10).map(o => ({ n: o.n, vias: cfg.imp.vias, texto: ticketTexto(o, cfg.theme.nome, cols) }));
+    return json({ ativo: true, impressora: cfg.imp.nome, tickets });
+  }
+  const m = path.match(/^\/print\/(\d+)\/ok$/);
+  if (m && method === 'POST') {
+    const id = +m[1] - 1000, r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(id).first();
+    if (!r) return err('Pedido não encontrado.', 404);
+    const d = JSON.parse(r.dados); d.pr = Date.now(); await salvarDados(env, id, d);
+    return json({ ok: true });
+  }
+  return err('Rota não encontrada.', 404);
+}
+
+/* ---------- motoboy ---------- */
+async function motos(env) { const r = await env.DB.prepare("SELECT v FROM kv WHERE k='motos'").first(); try { return r ? JSON.parse(r.v) : []; } catch (e) { return []; } }
+const saveMotos = (env, l) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('motos',?)").bind(JSON.stringify(l)).run();
+const motoHash = async (env, id, pin) => hex(await hmac(env, 'moto|' + id + '|' + pin));
+async function motoApi(env, req, path, method) {
+  if (path === '/moto/lista' && method === 'GET') return json({ motos: (await motos(env)).map(m => ({ id: m.id, nome: m.nome })) });
+  if (path === '/moto/login' && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const id = str(b.id, 20), ch = 'mot:' + id + ':' + ip(req);
+    if (await bloqueado(env, ch, 5)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
+    const m = (await motos(env)).find(x => x.id === id);
+    if (!m || !safeEq(await motoHash(env, id, String(b.pin || '')), m.h)) { await falhou(env, ch, 900000); return err('Entregador ou PIN incorreto.', 401); }
+    await limpar(env, ch);
+    return json({ token: await signToken(env, { r: 'mot', s: id, h: m.h.slice(0, 10), e: Date.now() + 14 * 3600000 }), nome: m.nome });
+  }
+  const t = await readToken(env, req, 'mot'); if (!t) return err('Sessão expirada. Entre de novo.', 401);
+  const m = (await motos(env)).find(x => x.id === t.s);
+  if (!m || m.h.slice(0, 10) !== t.h) return err('Sessão expirada. Entre de novo.', 401);
+  if (path === '/moto/pedidos' && method === 'GET') {
+    const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
+    const l = results.map(linha).filter(o => o.moto === t.s && !['cancelado'].includes(o.status) && (o.status !== 'entregue' || Date.now() - o.t < 10 * 3600000));
+    return json({ nome: m.nome, pedidos: l.reverse().map(o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, pg: o.pg, troco: o.troco, total: o.total, obs: o.obs, itens: o.itens.map(i => i.q + 'x ' + i.nome) })) });
+  }
+  const x = path.match(/^\/moto\/pedido\/(\d+)\/status$/);
+  if (x && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    if (!['saiu', 'entregue'].includes(b.status)) return err('Status inválido.');
+    const id = +x[1] - 1000, r = await env.DB.prepare('SELECT status,dados FROM pedidos WHERE id=?').bind(id).first();
+    if (!r) return err('Pedido não encontrado.', 404);
+    const d = JSON.parse(r.dados);
+    if (d.moto !== t.s) return err('Este pedido não é seu.', 403);
+    if (b.status === 'saiu' && !['pronto', 'saiu'].includes(r.status)) return err('O pedido ainda não está pronto.');
+    if (b.status === 'entregue' && r.status !== 'saiu') return err('Marque primeiro que saiu para entrega.');
+    d.hist.push([b.status, Date.now()]);
+    await env.DB.prepare('UPDATE pedidos SET status=?, dados=? WHERE id=?').bind(b.status, JSON.stringify(d), id).run();
+    return json({ ok: true });
+  }
+  return err('Rota não encontrada.', 404);
+}
+
+/* ---------- relatórios ---------- */
+const diaBR = t => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
+async function relatorio(env, url) {
+  const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  const hoje = diaBR(Date.now());
+  let de = url.searchParams.get('de'), ate = url.searchParams.get('ate');
+  if (!ok(de)) de = diaBR(Date.now() - 6 * 864e5); if (!ok(ate)) ate = hoje;
+  const t0 = Date.parse(de + 'T00:00:00Z') + 3 * 3600000, t1 = Date.parse(ate + 'T00:00:00Z') + 27 * 3600000;
+  const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>=? AND t<? ORDER BY id LIMIT 5000').bind(t0, t1).all();
+  const L = results.map(linha), val = L.filter(o => o.status !== 'cancelado');
+  const soma = (arr, f) => r2(arr.reduce((a, o) => a + f(o), 0));
+  const grupo = (arr, kf) => { const m = {}; for (const o of arr) { const k = kf(o); (m[k] = m[k] || { n: 0, v: 0 }); m[k].n++; m[k].v = r2(m[k].v + o.total); } return m; };
+  const itens = {}; for (const o of val) for (const i of o.itens) { const x = (itens[i.nome] = itens[i.nome] || { q: 0, v: 0 }); x.q += i.q; x.v = r2(x.v + i.q * i.preco); }
+  const horas = {}; for (const o of val) { const h = new Date(o.t - 3 * 3600000).getUTCHours(); horas[h] = (horas[h] || 0) + 1; }
+  const notas = L.filter(o => o.av).map(o => o.av.nota);
+  return json({
+    de, ate, pedidos: val.length, cancelados: L.length - val.length, faturamento: soma(val, o => o.total), ticket: val.length ? r2(soma(val, o => o.total) / val.length) : 0,
+    taxas: soma(val, o => o.fee || 0), descontos: soma(val, o => o.desc || 0),
+    dias: Object.entries(grupo(val, o => diaBR(o.t))).map(([d, x]) => ({ d, ...x })).sort((a, b) => a.d < b.d ? -1 : 1),
+    pagamentos: grupo(val, o => o.pg), modos: grupo(val, o => o.modo), bairros: grupo(val.filter(o => o.modo === 'entrega'), o => o.bairro || '—'),
+    itens: Object.entries(itens).map(([nome, x]) => ({ nome, ...x })).sort((a, b) => b.q - a.q).slice(0, 15), horas,
+    nota: notas.length ? { media: Math.round(notas.reduce((a, b) => a + b, 0) / notas.length * 10) / 10, n: notas.length } : null
+  });
+}
+
 async function admin(env, req, path, method) {
   if (!(await admOk(env, req))) return err('Sessão expirada. Entre de novo.', 401);
   if (path === '/admin/pin' && method === 'PUT') {
@@ -301,6 +509,49 @@ async function admin(env, req, path, method) {
     if (!r) return err('Pedido não encontrado.', 404);
     const d = JSON.parse(r.dados); d.hist.push([b.status, Date.now()]);
     await env.DB.prepare('UPDATE pedidos SET status=?, dados=? WHERE id=?').bind(b.status, JSON.stringify(d), id).run();
+    return json({ ok: true });
+  }
+  if (path === '/admin/printkey' && method === 'GET') return json({ chave: await chaveImpressao(env, false) });
+  if (path === '/admin/printkey' && method === 'POST') return json({ chave: await chaveImpressao(env, true) });
+  if (path === '/admin/relatorio' && method === 'GET') return relatorio(env, new URL(req.url));
+  if (path === '/admin/clientes' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT c.nome,c.tel,c.pontos,c.criado,(SELECT COUNT(*) FROM pedidos p WHERE p.tel=c.tel) AS pedidos,(SELECT MAX(t) FROM pedidos p WHERE p.tel=c.tel) AS ultimo FROM clientes c ORDER BY c.criado DESC LIMIT 500').all();
+    return json({ clientes: results });
+  }
+  if (path === '/admin/avaliacoes' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos ORDER BY id DESC LIMIT 400').all();
+    const l = results.map(linha).filter(o => o.av).slice(0, 60).map(o => ({ n: o.n, nome: o.nome, nota: o.av.nota, txt: o.av.txt, t: o.av.t }));
+    return json({ avaliacoes: l, nota: await notaPublica(env) });
+  }
+  if (path === '/admin/motos' && method === 'GET') return json({ motos: (await motos(env)).map(m => ({ id: m.id, nome: m.nome })) });
+  if (path === '/admin/motos' && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const nome = str(b.nome, 40), pin = String(b.pin || '');
+    if (!nome) return err('Informe o nome do entregador.');
+    if (pin.length < 4 || pin.length > 20) return err('O PIN do entregador precisa ter de 4 a 20 caracteres.');
+    const l = await motos(env); if (l.length >= 20) return err('Limite de entregadores atingido.');
+    const id = 'm' + hex(crypto.getRandomValues(new Uint8Array(3)));
+    l.push({ id, nome, h: await motoHash(env, id, pin) }); await saveMotos(env, l);
+    return json({ motos: l.map(m => ({ id: m.id, nome: m.nome })) });
+  }
+  let mm = path.match(/^\/admin\/motos\/(\w+)$/);
+  if (mm && method === 'DELETE') { const l = (await motos(env)).filter(x => x.id !== mm[1]); await saveMotos(env, l); return json({ motos: l.map(m => ({ id: m.id, nome: m.nome })) }); }
+  mm = path.match(/^\/admin\/pedido\/(\d+)\/(moto|msg|visto|reimprimir)$/);
+  if (mm && method === 'POST') {
+    let b = {}; try { b = await req.json(); } catch (e) { }
+    const id = +mm[1] - 1000, r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(id).first();
+    if (!r) return err('Pedido não encontrado.', 404);
+    const d = JSON.parse(r.dados);
+    if (mm[2] === 'moto') {
+      if (!b.moto) { delete d.moto; delete d.motoNome; }
+      else { const m = (await motos(env)).find(x => x.id === b.moto); if (!m) return err('Entregador não encontrado.'); d.moto = m.id; d.motoNome = m.nome; }
+    } else if (mm[2] === 'msg') {
+      const txt = str(b.texto, 300); if (!txt) return err('Escreva a mensagem.');
+      d.chat = d.chat || []; if (d.chat.length >= 60) return err('Limite de mensagens deste pedido atingido.');
+      d.chat.push(['l', txt, Date.now()]); d.visto = Date.now();
+    } else if (mm[2] === 'reimprimir') delete d.pr;
+    else d.visto = Date.now();
+    await salvarDados(env, id, d);
     return json({ ok: true });
   }
   if (path === '/admin/pedidos' && method === 'DELETE') { await env.DB.prepare('DELETE FROM pedidos').run(); return json({ ok: true }); }
@@ -362,7 +613,14 @@ async function api(env0, req) {
   try {
     await garantirTabelas(env0);
     const env = { DB: env0.DB, ADMIN_PIN: env0.ADMIN_PIN, SESSION_SECRET: await segredo(env0), ASSETS: env0.ASSETS };
-    if (path === '/cardapio' && method === 'GET') return json({ cfg: cfgPublica(await getCfg(env)) });
+    if (path === '/cardapio' && method === 'GET') return json({ cfg: cfgPublica(await getCfg(env)), nota: await notaPublica(env) });
+    if (path === '/frete' && method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+      const f = calcFrete(await getCfg(env), b, +b.sub || 0);
+      return f.erro ? err(f.erro) : json(f);
+    }
+    if (path.startsWith('/moto/')) return motoApi(env, req, path, method);
+    if (path.startsWith('/print/')) return printApi(env, req, path, method);
     if (path === '/pedido' && method === 'POST') return criarPedido(env, req);
     if (path === '/cupom' && method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return err('Cupom inválido.'); }
@@ -374,6 +632,8 @@ async function api(env0, req) {
     }
     let m = path.match(/^\/pedido\/(\d+)$/);
     if (m && method === 'GET') return acompanhar(env, req, +m[1]);
+    m = path.match(/^\/pedido\/(\d+)\/(msg|avaliar)$/);
+    if (m && method === 'POST') return m[2] === 'msg' ? msgCliente(env, req, +m[1]) : avaliar(env, req, +m[1]);
     if (path === '/conta/cadastro' && method === 'POST') return cadastro(env, req);
     if (path === '/conta/login' && method === 'POST') return login(env, req);
     if (path === '/conta' && method === 'GET') {
