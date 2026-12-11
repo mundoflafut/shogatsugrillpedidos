@@ -36,6 +36,7 @@ const DEFAULT_CFG = {
   },
   imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true, agente: false, agenteDesde: 0 },
   itens: {},
+  disp: { modo: 'oferta', quando: 'preparo' },
   grupos: [{"id": "g1", "nome": "Ponto da carne", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Mal passado", "p": 0}, {"n": "Ao ponto", "p": 0}, {"n": "Bem passado", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g2", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem tomate", "p": 0}, {"n": "Sem alface", "p": 0}, {"n": "Sem picles", "p": 0}, {"n": "Sem molho", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo", "Bacon & Cheddar Fries"]}, {"id": "g3", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Bacon extra", "p": 5}, {"n": "Queijo extra", "p": 4}, {"n": "Ovo", "p": 3}, {"n": "Hambúrguer extra", "p": 12}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g4", "nome": "Tipo de massa", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Espaguete", "p": 0}, {"n": "Penne", "p": 0}, {"n": "Fettuccine", "p": 0}, {"n": "Talharim", "p": 0}, {"n": "Fusilli", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata"]}, {"id": "g5", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem alho", "p": 0}, {"n": "Sem sal", "p": 0}, {"n": "Sem pimenta", "p": 0}, {"n": "Sem queijo ralado", "p": 0}, {"n": "Sem manjericão", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}, {"id": "g6", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Parmesão extra", "p": 4}, {"n": "Bacon", "p": 5}, {"n": "Frango grelhado", "p": 9}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}],
   ent: { modo: 'bairro', trava: false, endLoja: '', cepFaixas: [], lat: 0, lng: 0, kmFaixas: [{ ate: 3, taxa: 6 }, { ate: 6, taxa: 10 }, { ate: 10, taxa: 15 }], gratis: 0 },
   camp: { ativo: false, titulo: '', texto: '', cupom: '' },
@@ -127,7 +128,7 @@ async function getCfg(env) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k='cfg'").first();
   let c = {};
   try { c = r ? JSON.parse(r.v) : {}; } catch (e) { }
-  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: { ...DEFAULT_CFG.theme, ...(c.theme || {}) }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
+  return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: { ...DEFAULT_CFG.theme, ...(c.theme || {}) }, imp: { ...DEFAULT_CFG.imp, ...(c.imp || {}) }, msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
   return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
@@ -163,6 +164,7 @@ function limparCfg(b, atual) {
   if (b.camp && typeof b.camp === 'object') o.camp = { ativo: !!b.camp.ativo, titulo: str(b.camp.titulo, 60), texto: str(b.camp.texto, 200), cupom: str(b.camp.cupom, 20).toUpperCase() };
   if (b.fidel && typeof b.fidel === 'object') o.fidel = { ativo: !!b.fidel.ativo, resgates: (Array.isArray(b.fidel.resgates) ? b.fidel.resgates : atual.fidel.resgates).slice(0, 6).map(r => ({ pts: Math.round(n(r.pts, 0)), desc: n(r.desc, 0) })).filter(r => r.pts > 0 && r.desc > 0) };
   if ('whats' in b) o.whats = dig(b.whats).slice(0, 13);
+  if (b.disp && typeof b.disp === 'object') o.disp = { modo: ['manual', 'oferta'].includes(b.disp.modo) ? b.disp.modo : 'oferta', quando: b.disp.quando === 'pronto' ? 'pronto' : 'preparo' };
   if (Array.isArray(b.grupos)) {
     o.grupos = b.grupos.slice(0, 20).map((g, gi) => ({
       id: str(g.id, 12).replace(/[^\w]/g, '') || 'g' + (Date.now() % 100000) + gi,
@@ -426,7 +428,13 @@ async function admOk(env, req) {
   return t.pv === (await pinInfo(env)).hash.slice(0, 12);
 }
 /* ---------- impressão sem navegador (agente no computador da cozinha) ---------- */
-function ticketTexto(o, nome, cols) {
+const kEntrega = async (env, n) => hex(await hmac(env, 'ent|' + n)).slice(0, 20);
+const linkEntrega = async (env, origin, n) => origin + '/?e=' + n + '.' + await kEntrega(env, n);
+function qrEscPos(link) {
+  const GS = '\x1d', n = link.length + 3, c = String.fromCharCode;
+  return '\x1b\x61\x01' + GS + '(k\x04\x00\x31\x41\x32\x00' + GS + '(k\x03\x00\x31\x43\x06' + GS + '(k\x03\x00\x31\x45\x31' + GS + '(k' + c(n & 255) + c(n >> 8) + '\x31\x50\x30' + link + GS + '(k\x03\x00\x31\x51\x30' + '\n\x1b\x61\x00';
+}
+function ticketTexto(o, nome, cols, link) {
   const L = [], R = v => 'R$ ' + Number(v).toFixed(2).replace('.', ','), ln = (a, b) => a + ' '.repeat(Math.max(1, cols - a.length - String(b).length)) + b;
   const dt = new Date(o.t - 3 * 3600000).toISOString(), hora = dt.slice(8, 10) + '/' + dt.slice(5, 7) + ' ' + dt.slice(11, 16);
   L.push('='.repeat(cols), String(nome).toUpperCase(), '='.repeat(cols), 'PEDIDO #' + o.n, hora, o.modo === 'entrega' ? 'ENTREGA' : 'RETIRADA', '-'.repeat(cols));
@@ -438,6 +446,7 @@ function ticketTexto(o, nome, cols) {
   if (o.modo === 'entrega') L.push('End: ' + o.rua + ', ' + o.num + (o.comp ? ' (' + o.comp + ')' : ''), 'Bairro: ' + (o.bairro || ''));
   L.push('Pgto: ' + o.pg + (o.pg === 'Dinheiro' && o.troco ? ' (troco p/ ' + o.troco + ')' : ''));
   if (o.obs) L.push('OBS: ' + o.obs);
+  if (link && o.modo === 'entrega') L.push('-'.repeat(cols), 'ENTREGADOR: escaneie o QR', qrEscPos(link), link);
   L.push('='.repeat(cols));
   return L.join('\n');
 }
@@ -457,7 +466,7 @@ async function printApi(env, req, path, method) {
     const desde = Math.max(cfg.imp.agenteDesde || 0, Date.now() - 6 * 3600000);
     const { results } = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id LIMIT 60').bind(desde).all();
     const cols = cfg.imp.largura === '58mm' ? 32 : 42;
-    const tickets = results.map(linha).filter(o => !o.pr && o.status !== 'cancelado').slice(0, 10).map(o => ({ n: o.n, vias: cfg.imp.vias, texto: ticketTexto(o, cfg.theme.nome, cols) }));
+    const tickets = await Promise.all(results.map(linha).filter(o => !o.pr && o.status !== 'cancelado').slice(0, 10).map(async o => ({ n: o.n, vias: cfg.imp.vias, texto: ticketTexto(o, cfg.theme.nome, cols, await linkEntrega(env, new URL(req.url).origin, o.n)) })));
     return json({ ativo: true, impressora: cfg.imp.nome, tickets });
   }
   const m = path.match(/^\/print\/(\d+)\/ok$/);
@@ -475,9 +484,28 @@ async function posMoto(env, id) {
   const r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind('mpos:' + id).first();
   try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; }
 }
+const mm_ = m => ({ id: m.id, nome: m.nome, tel: m.tel || '', auto: !!m.auto });
 async function motos(env) { const r = await env.DB.prepare("SELECT v FROM kv WHERE k='motos'").first(); try { return r ? JSON.parse(r.v) : []; } catch (e) { return []; } }
 const saveMotos = (env, l) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('motos',?)").bind(JSON.stringify(l)).run();
 const motoHash = async (env, id, pin) => hex(await hmac(env, 'moto|' + id + '|' + pin));
+const ofertavel = (cfg, st) => cfg.disp.quando === 'pronto' ? st === 'pronto' : ['preparo', 'pronto'].includes(st);
+/* aceite automático: entrega pedidos livres aos entregadores com "aceitar automaticamente" ligado (o que tem menos entregas abertas) */
+async function despacharTodos(env) {
+  const cfg = await getCfg(env); if (cfg.disp.modo === 'manual') return;
+  const ls = (await motos(env)).filter(x => x.auto); if (!ls.length) return;
+  const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id ASC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
+  const todos = results.map(linha), carga = {};
+  for (const o of todos) if (o.moto && !['entregue', 'cancelado'].includes(o.status)) carga[o.moto] = (carga[o.moto] || 0) + 1;
+  for (const o of todos) {
+    if (o.moto || !ofertavel(cfg, o.status)) continue;
+    const m = ls.slice().sort((a, b) => (carga[a.id] || 0) - (carga[b.id] || 0))[0];
+    const r = await env.DB.prepare('SELECT dados FROM pedidos WHERE id=?').bind(o.n - 1000).first(); if (!r) continue;
+    const d = JSON.parse(r.dados); if (d.moto) continue;
+    d.moto = m.id; d.motoNome = m.nome; (d.hist = d.hist || []).push(['auto:' + m.id, Date.now()]);
+    const x = await env.DB.prepare('UPDATE pedidos SET dados=? WHERE id=? AND dados=?').bind(JSON.stringify(d), o.n - 1000, r.dados).run();
+    if (x.meta && x.meta.changes) carga[m.id] = (carga[m.id] || 0) + 1;
+  }
+}
 async function motoApi(env, req, path, method) {
   if (path === '/moto/lista' && method === 'GET') return json({ motos: (await motos(env)).map(m => ({ id: m.id, nome: m.nome })) });
   if (path === '/moto/login' && method === 'POST') {
@@ -492,10 +520,50 @@ async function motoApi(env, req, path, method) {
   const t = await readToken(env, req, 'mot'); if (!t) return err('Sessão expirada. Entre de novo.', 401);
   const m = (await motos(env)).find(x => x.id === t.s);
   if (!m || m.h.slice(0, 10) !== t.h) return err('Sessão expirada. Entre de novo.', 401);
+  const cfgM = await getCfg(env);
+  const dadosMoto = o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, fee: o.fee, obs: o.obs, itens: o.itens.map(descItem), itensD: o.itens.map(i => ({ q: i.q, nome: i.nome, ops: (i.op || []).flatMap(x => x.o) })), t: o.t, moto: o.moto || '', motoNome: o.motoNome || '' });
+  const lojaM = cfgM.ent.lat && cfgM.ent.lng ? { lat: cfgM.ent.lat, lng: cfgM.ent.lng, end: cfgM.ent.endLoja || '', nome: cfgM.theme.nome } : null;
   if (path === '/moto/pedidos' && method === 'GET') {
     const { results } = await env.DB.prepare("SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? AND modo='entrega' ORDER BY id DESC LIMIT 200").bind(Date.now() - 18 * 3600000).all();
-    const l = results.map(linha).filter(o => o.moto === t.s && !['cancelado'].includes(o.status) && (o.status !== 'entregue' || Date.now() - o.t < 10 * 3600000));
-    return json({ nome: m.nome, pedidos: l.reverse().map(o => ({ n: o.n, status: o.status, nome: o.nome, tel: o.tel, rua: o.rua, num: o.num, comp: o.comp, bairro: o.bairro, cep: o.cep || '', dest: o.dest || null, pg: o.pg, troco: o.troco, total: o.total, obs: o.obs, itens: o.itens.map(descItem) })) });
+    const todos = results.map(linha);
+    const l = todos.filter(o => o.moto === t.s && !['cancelado'].includes(o.status) && (o.status !== 'entregue' || Date.now() - o.t < 10 * 3600000));
+    const abertas = cfgM.disp.modo === 'manual' ? [] : todos.filter(o => !o.moto && ofertavel(cfgM, o.status));
+    return json({ nome: m.nome, auto: !!m.auto, loja: lojaM, pedidos: l.reverse().map(dadosMoto), ofertas: abertas.reverse().map(o => ({ n: o.n, status: o.status, bairro: o.bairro, rua: o.rua, num: o.num, dest: o.dest || null, pg: o.pg, total: o.total, fee: o.fee, nItens: o.itens.reduce((a, i) => a + i.q, 0) })) });
+  }
+  if (path === '/moto/auto' && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const l = await motos(env), mi = l.find(x => x.id === t.s); mi.auto = !!b.on; await saveMotos(env, l);
+    if (mi.auto) await despacharTodos(env);
+    return json({ ok: true, auto: mi.auto });
+  }
+  const dp = path.match(/^\/moto\/pedido\/(\d+)$/);
+  if (dp && method === 'GET') {
+    const id = +dp[1] - 1000, r = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos WHERE id=?').bind(id).first();
+    if (!r || r.modo !== 'entrega') return err('Entrega não encontrada.', 404);
+    const o = linha(r), k = new URL(req.url).searchParams.get('k') || '';
+    const doLink = k && safeEq(k, await kEntrega(env, o.n)), meu = o.moto === t.s, livre = !o.moto && cfgM.disp.modo !== 'manual' && ofertavel(cfgM, o.status);
+    if (!meu && !livre && !doLink) return err('Esta entrega não está disponível para você.', 403);
+    if (o.moto && !meu) return err('Esta entrega já foi aceita por ' + (o.motoNome || 'outro entregador') + '.', 409);
+    return json({ ...dadosMoto(o), meu, aceitavel: !o.moto && !['entregue', 'cancelado', 'retirado'].includes(o.status), loja: lojaM, link: await linkEntrega(env, new URL(req.url).origin, o.n) });
+  }
+  const ac = path.match(/^\/moto\/pedido\/(\d+)\/(aceitar|devolver)$/);
+  if (ac && method === 'POST') {
+    const id = +ac[1] - 1000, r = await env.DB.prepare('SELECT status,modo,dados FROM pedidos WHERE id=?').bind(id).first();
+    if (!r || r.modo !== 'entrega') return err('Entrega não encontrada.', 404);
+    const d = JSON.parse(r.dados);
+    if (ac[2] === 'aceitar') {
+      if (d.moto === t.s) return json({ ok: true });
+      if (d.moto) return err('Esta entrega já foi aceita por ' + (d.motoNome || 'outro entregador') + '.', 409);
+      if (['entregue', 'cancelado', 'retirado'].includes(r.status)) return err('Esta entrega já foi encerrada.', 409);
+      d.moto = t.s; d.motoNome = m.nome; (d.hist = d.hist || []).push(['aceite:' + t.s, Date.now()]);
+      const x = await env.DB.prepare('UPDATE pedidos SET dados=? WHERE id=? AND dados=?').bind(JSON.stringify(d), id, r.dados).run();
+      if (!x.meta || !x.meta.changes) return err('Outro entregador aceitou primeiro.', 409);
+      return json({ ok: true });
+    }
+    if (d.moto !== t.s) return err('Este pedido não é seu.', 403);
+    if (r.status === 'saiu') return err('Você já saiu com este pedido.');
+    delete d.moto; delete d.motoNome; await salvarDados(env, id, d);
+    return json({ ok: true });
   }
   if (path === '/moto/pos' && method === 'POST') {
     let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
@@ -574,7 +642,7 @@ async function admin(env, req, path, method) {
     const q = todos ? 'SELECT id,t,status,modo,total,dados FROM pedidos ORDER BY id DESC LIMIT 200'
       : 'SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id DESC LIMIT 200';
     const { results } = await (todos ? env.DB.prepare(q) : env.DB.prepare(q).bind(desde)).all();
-    return json({ pedidos: results.map(linha).reverse(), agora: Date.now() });
+    return json({ pedidos: await Promise.all(results.map(linha).reverse().map(async o => ({ ...o, k: o.modo === 'entrega' ? await kEntrega(env, o.n) : '' }))), agora: Date.now() });
   }
   let m = path.match(/^\/admin\/pedido\/(\d+)\/status$/);
   if (m && method === 'POST') {
@@ -584,6 +652,7 @@ async function admin(env, req, path, method) {
     if (!r) return err('Pedido não encontrado.', 404);
     const d = JSON.parse(r.dados); d.hist.push([b.status, Date.now()]);
     await env.DB.prepare('UPDATE pedidos SET status=?, dados=? WHERE id=?').bind(b.status, JSON.stringify(d), id).run();
+    if (['preparo', 'pronto'].includes(b.status)) await despacharTodos(env);
     return json({ ok: true });
   }
   if (path === '/admin/motos/pos' && method === 'GET') {
@@ -611,7 +680,7 @@ async function admin(env, req, path, method) {
     const l = results.map(linha).filter(o => o.av).slice(0, 60).map(o => ({ n: o.n, nome: o.nome, nota: o.av.nota, txt: o.av.txt, t: o.av.t }));
     return json({ avaliacoes: l, nota: await notaPublica(env) });
   }
-  if (path === '/admin/motos' && method === 'GET') return json({ motos: (await motos(env)).map(m => ({ id: m.id, nome: m.nome })) });
+  if (path === '/admin/motos' && method === 'GET') return json({ motos: (await motos(env)).map(mm_) });
   if (path === '/admin/motos' && method === 'POST') {
     let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
     const nome = str(b.nome, 40), pin = String(b.pin || '');
@@ -619,11 +688,20 @@ async function admin(env, req, path, method) {
     if (pin.length < 4 || pin.length > 20) return err('O PIN do entregador precisa ter de 4 a 20 caracteres.');
     const l = await motos(env); if (l.length >= 20) return err('Limite de entregadores atingido.');
     const id = 'm' + hex(crypto.getRandomValues(new Uint8Array(3)));
-    l.push({ id, nome, h: await motoHash(env, id, pin) }); await saveMotos(env, l);
-    return json({ motos: l.map(m => ({ id: m.id, nome: m.nome })) });
+    l.push({ id, nome, tel: dig(b.tel).slice(0, 13), auto: false, h: await motoHash(env, id, pin) }); await saveMotos(env, l);
+    return json({ motos: l.map(mm_) });
   }
   let mm = path.match(/^\/admin\/motos\/(\w+)$/);
-  if (mm && method === 'DELETE') { const l = (await motos(env)).filter(x => x.id !== mm[1]); await saveMotos(env, l); return json({ motos: l.map(m => ({ id: m.id, nome: m.nome })) }); }
+  if (mm && method === 'DELETE') { const l = (await motos(env)).filter(x => x.id !== mm[1]); await saveMotos(env, l); return json({ motos: l.map(mm_) }); }
+  if (mm && method === 'PUT') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const l = await motos(env), x = l.find(z => z.id === mm[1]); if (!x) return err('Entregador não encontrado.', 404);
+    if ('tel' in b) x.tel = dig(b.tel).slice(0, 13); if ('auto' in b) x.auto = !!b.auto;
+    await saveMotos(env, l); if (x.auto) await despacharTodos(env);
+    return json({ motos: l.map(mm_) });
+  }
+  mm = path.match(/^\/admin\/pedido\/(\d+)\/link$/);
+  if (mm && method === 'GET') return json({ link: await linkEntrega(env, new URL(req.url).origin, +mm[1]) });
   mm = path.match(/^\/admin\/pedido\/(\d+)\/(moto|msg|visto|reimprimir)$/);
   if (mm && method === 'POST') {
     let b = {}; try { b = await req.json(); } catch (e) { }
