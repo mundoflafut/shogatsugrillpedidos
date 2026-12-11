@@ -54,7 +54,27 @@ const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 const r2 = n => Math.round(n * 100) / 100;
 
-function secretOk(env) { return env.SESSION_SECRET && env.SESSION_SECRET.length >= 16 && env.ADMIN_PIN && String(env.ADMIN_PIN).length >= 4; }
+/* Chave interna: usa SESSION_SECRET do Cloudflare se existir; senão gera uma aleatória e guarda no banco */
+let _sk = null;
+async function segredo(env) {
+  if (env.SESSION_SECRET && String(env.SESSION_SECRET).length >= 16) return String(env.SESSION_SECRET);
+  if (_sk) return _sk;
+  let r = await env.DB.prepare("SELECT v FROM kv WHERE k='sk'").first();
+  if (!r) {
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('sk',?)").bind(hex(crypto.getRandomValues(new Uint8Array(32)))).run();
+    r = await env.DB.prepare("SELECT v FROM kv WHERE k='sk'").first();
+  }
+  return (_sk = r.v);
+}
+/* PIN do painel: o trocado no painel (banco) vale mais que ADMIN_PIN do Cloudflare, que vale mais que o provisório */
+const PIN_PADRAO = '1234';
+async function pinInfo(env) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k='apin'").first();
+  if (r) return { hash: r.v, provisorio: false };
+  const p = env.ADMIN_PIN && String(env.ADMIN_PIN).length >= 4 ? String(env.ADMIN_PIN) : PIN_PADRAO;
+  return { hash: hex(await hmac(env, 'apin|' + p)), provisorio: p === PIN_PADRAO };
+}
+const pinHashDe = async (env, pin) => hex(await hmac(env, 'apin|' + pin));
 
 async function hmac(env, data) {
   const k = await crypto.subtle.importKey('raw', enc.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -244,12 +264,27 @@ async function adminLogin(env, req) {
   const ch = 'adm:' + ip(req), gl = 'adm:todos';
   // trava por IP (5 erros) e trava geral (20 erros em 15 min), por causa de PIN curto
   if (await bloqueado(env, ch, 5) || await bloqueado(env, gl, 20)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
-  if (!safeEq(String(b.pin || ''), String(env.ADMIN_PIN))) { await falhou(env, ch, 900000); await falhou(env, gl, 900000); return err('PIN incorreto.', 401); }
+  const info = await pinInfo(env);
+  if (!safeEq(await pinHashDe(env, String(b.pin || '')), info.hash)) { await falhou(env, ch, 900000); await falhou(env, gl, 900000); return err('PIN incorreto.', 401); }
   await limpar(env, ch);
-  return json({ token: await signToken(env, { r: 'adm', e: Date.now() + 12 * 3600000 }) });
+  return json({ token: await signToken(env, { r: 'adm', pv: info.hash.slice(0, 12), e: Date.now() + 12 * 3600000 }), provisorio: info.provisorio });
+}
+async function admOk(env, req) {
+  const t = await readToken(env, req, 'adm');
+  if (!t) return false;
+  return t.pv === (await pinInfo(env)).hash.slice(0, 12);
 }
 async function admin(env, req, path, method) {
-  if (!(await readToken(env, req, 'adm'))) return err('Sessão expirada. Entre de novo.', 401);
+  if (!(await admOk(env, req))) return err('Sessão expirada. Entre de novo.', 401);
+  if (path === '/admin/pin' && method === 'PUT') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const novo = String(b.novo || '');
+    if (novo.length < 4 || novo.length > 30) return err('O PIN precisa ter de 4 a 30 caracteres.');
+    if (novo === PIN_PADRAO) return err('Escolha um PIN diferente de ' + PIN_PADRAO + '.');
+    const h = await pinHashDe(env, novo);
+    await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('apin',?)").bind(h).run();
+    return json({ ok: true, token: await signToken(env, { r: 'adm', pv: h.slice(0, 12), e: Date.now() + 12 * 3600000 }) });
+  }
   if (path === '/admin/pedidos' && method === 'GET') {
     const desde = Date.now() - 36 * 3600000;
     const url = new URL(req.url), todos = url.searchParams.get('todos') === '1';
@@ -269,7 +304,7 @@ async function admin(env, req, path, method) {
     return json({ ok: true });
   }
   if (path === '/admin/pedidos' && method === 'DELETE') { await env.DB.prepare('DELETE FROM pedidos').run(); return json({ ok: true }); }
-  if (path === '/admin/cfg' && method === 'GET') return json({ cfg: await getCfg(env) });
+  if (path === '/admin/cfg' && method === 'GET') return json({ cfg: await getCfg(env), provisorio: (await pinInfo(env)).provisorio });
   if (path === '/admin/cfg' && method === 'PUT') {
     let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
     const atual = await getCfg(env), novo = limparCfg(b, atual);
@@ -321,12 +356,12 @@ async function garantirTabelas(env) {
 }
 
 /* ---------- roteador ---------- */
-async function api(env, req) {
+async function api(env0, req) {
   const url = new URL(req.url), path = url.pathname.replace(/^\/api/, '') || '/', method = req.method;
-  if (!env.DB) return err('Banco de dados (D1) não está ligado. Veja o PASSO-A-PASSO.', 500);
-  if (!secretOk(env)) return err('Faltam as variáveis ADMIN_PIN (mínimo 4) e SESSION_SECRET (mínimo 16). Veja o PASSO-A-PASSO.', 500);
+  if (!env0.DB) return err('Banco de dados (D1) não está ligado. Veja o PASSO-A-PASSO.', 500);
   try {
-    await garantirTabelas(env);
+    await garantirTabelas(env0);
+    const env = { DB: env0.DB, ADMIN_PIN: env0.ADMIN_PIN, SESSION_SECRET: await segredo(env0), ASSETS: env0.ASSETS };
     if (path === '/cardapio' && method === 'GET') return json({ cfg: cfgPublica(await getCfg(env)) });
     if (path === '/pedido' && method === 'POST') return criarPedido(env, req);
     if (path === '/cupom' && method === 'POST') {

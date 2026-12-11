@@ -306,7 +306,7 @@ $(fid).onchange=e=>{const f=e.target.files[0];if(!f||!ADM)return;const r=new Fil
 picker('slot','slotfile','slotimg','slotph','massas');picker('slot2','slotfile2','slotimg2','slotph2','risotos');
 
 /* ================= PAINEL DO RESTAURANTE (pedidos no servidor, vistos de qualquer aparelho) ================= */
-let CFG={},ADM=null;try{ADM=sessionStorage.getItem('grill_adm')}catch(e){}
+let CFG={},ADM=null,PROV=false;try{ADM=sessionStorage.getItem('grill_adm')}catch(e){}
 CFG=Object.assign({aberto:true,horario:'18:00 às 23:30',min:25,taxa:8,tempo:'40 a 55 min',
  bairros:{'Centro':5,'Costazul':8,'Jardim Primavera':10,'Outro bairro (até 6 km)':12},
  cupons:[{cod:'GRILL10',tipo:'%',val:10},{cod:'FRETE5',tipo:'R$',val:5}],
@@ -392,7 +392,7 @@ function pMsg(){const lb={novo:'Pedido recebido',aceito:'Aceito',preparo:'Em pre
  return`<div class="sec"><h5>Mensagens automáticas</h5><p style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Use {nome}, {n} e {loja}. O botão 💬 Avisar do pedido abre o WhatsApp com a mensagem pronta.</p>${Object.keys(lb).map(k=>`<div class="fg"><label>${lb[k]}</label><textarea rows="2" data-a="mg" data-k="${k}">${esc(CFG.msgs[k])}</textarea></div>`).join('')}<button class="go full" data-a="ms">Salvar mensagens</button></div>`}
 function pLoj(){return`<div class="sec"><h5>Loja</h5><div class="prow"><span style="flex:1">Loja aberta para pedidos</span><span class="tg ${CFG.aberto?'on':''}" data-a="lo">${CFG.aberto?'Aberta':'Fechada'}</span></div><div class="fg" style="margin-top:10px"><label>Horário (texto mostrado ao cliente)</label><input id="l-h" value="${esc(CFG.horario)}"></div><button class="go full" data-a="ls">Salvar loja</button></div>
  <div class="sec"><h5>Aparência do app</h5><p style="font-size:12px;color:var(--muted);margin-bottom:8px">Nome, logo e cores. As fotos de Massas e Risottos da tela inicial você troca tocando em “Escolher foto” na tela inicial, com a loja logada.</p><button class="go ghost full" data-a="ap">🎨 Personalizar nome, logo e cores</button></div>
- <div class="sec"><h5>Acesso</h5><p style="font-size:12px;color:var(--muted);margin-bottom:8px">O PIN do painel fica guardado no Cloudflare (variável ADMIN_PIN), não aparece aqui.</p><button class="go ghost full" data-a="sair">Sair do painel</button></div>
+ <div class="sec"><h5>PIN do painel</h5><p style="font-size:12px;color:var(--muted);margin-bottom:8px">Use 6 ou mais caracteres, melhor ainda. Ao trocar, quem estiver logado em outro aparelho precisa entrar de novo.</p><div class="fg"><label>Novo PIN</label><input id="np-1" type="password" autocomplete="new-password"></div><div class="fg"><label>Repita o novo PIN</label><input id="np-2" type="password" autocomplete="new-password"></div><div id="np-msg" style="font-size:12px;color:#e0372b;min-height:16px"></div><button class="go full" data-a="pin">Trocar PIN</button><button class="go ghost full" data-a="sair">Sair do painel</button></div>
  <div class="sec"><h5>Dados de teste</h5><button class="go ghost full" data-a="lc">Apagar todos os pedidos (use só nos testes)</button></div>`}
 function showTicket(t){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');b.innerHTML=`<div class="sb"><h3>Ticket da cozinha</h3><pre class="tkt">${esc(t)}</pre><button class="go full" id="tk-pr">🖨 Imprimir</button><button class="go ghost full" id="tk-cp">Copiar</button><button class="go ghost full" id="tk-x">Fechar</button><div class="tag" style="text-align:center">Use Imprimir para mandar para a impressora do computador.</div></div>`;
  b.querySelector('#tk-x').onclick=()=>sh.classList.remove('on');b.querySelector('#tk-pr').onclick=()=>printText(t);b.querySelector('#tk-cp').onclick=()=>{try{navigator.clipboard.writeText(t)}catch(e){}b.querySelector('#tk-cp').textContent='Copiado ✓'}}
@@ -418,6 +418,7 @@ $('pnl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.t
  else if(A=='ls'){CFG.horario=$('l-h').value;saveCfg();applyCfg();a.textContent='Salvo ✓'}
  else if(A=='lc'){if(confirm('Apagar TODOS os pedidos? Isso não pode ser desfeito.'))api('/admin/pedidos',{m:'DELETE',tok:ADM}).then(()=>refreshOrders())}
  else if(A=='ap'){openCfg()}
+ else if(A=='pin'){trocarPin($('np-1').value,$('np-2').value,$('np-msg'),a)}
  else if(A=='sair'){admOut()}
  else if(A=='pt')printText(ticket(ORD().find(x=>x.n==n)))});
 $('pnl').addEventListener('change',e=>{const a=e.target.dataset;if(a.a=='pr'){const o=CFG.itens[a.nm]||{};o.preco=+e.target.value;CFG.itens[a.nm]=o;saveCfg();applyCfg()}
@@ -425,16 +426,26 @@ $('pnl').addEventListener('change',e=>{const a=e.target.dataset;if(a.a=='pr'){co
  else if(a.a=='bn'){const v=e.target.value.trim();if(v&&v!=a.o&&!CFG.bairros[v]){const n={};for(const k in CFG.bairros)n[k==a.o?v:k]=CFG.bairros[k];CFG.bairros=n;saveCfg();applyCfg();pnlDraw()}}
  else if(e.target.closest('#i-l')){}});
 $('pnl').addEventListener('click',e=>{const s=e.target.closest('#i-l span');if(s){CFG.imp.largura=s.dataset.v;saveCfg();pnlDraw()}});
+/* ---- troca de PIN (obrigatória enquanto estiver no provisório) ---- */
+async function trocarPin(n1,n2,msgEl,btn,onOk){if(n1.length<4||n1.length>30){msgEl.textContent='O PIN precisa ter de 4 a 30 caracteres.';return}
+ if(n1!=n2){msgEl.textContent='Os PINs não conferem.';return}
+ if(btn)btn.disabled=true;const r=await api('/admin/pin',{m:'PUT',tok:ADM,b:{novo:n1}});if(btn)btn.disabled=false;
+ if(!r.ok){msgEl.textContent=r.d.erro||'Não foi possível trocar.';return}
+ ADM=r.d.token;try{sessionStorage.setItem('grill_adm',ADM)}catch(e){}PROV=false;msgEl.style.color='#6fcf8f';msgEl.textContent='PIN trocado ✓';if(onOk)onOk()}
+function forcarPin(){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');
+ b.innerHTML=`<div class="sb"><h3>Defina o PIN do painel</h3><p>O PIN provisório é fácil de adivinhar. Escolha um novo para continuar. Use 6 ou mais caracteres, melhor ainda.</p><div class="fg"><label>Novo PIN</label><input id="np-a" type="password" autocomplete="new-password"></div><div class="fg"><label>Repita o novo PIN</label><input id="np-b" type="password" autocomplete="new-password"></div><div id="np-m" style="font-size:12px;color:#e0372b;min-height:16px"></div><button class="go full" id="np-ok">Salvar PIN e continuar</button></div>`;
+ const f=()=>trocarPin($('np-a').value,$('np-b').value,$('np-m'),b.querySelector('#np-ok'),()=>setTimeout(()=>{sh.classList.remove('on')},500));
+ b.querySelector('#np-ok').onclick=f;b.querySelector('#np-b').onkeydown=e=>{if(e.key=='Enter')f()}}
 /* ---- entrada na área da loja (PIN conferido no servidor) ---- */
 function admOut(){ADM=null;try{sessionStorage.removeItem('grill_adm')}catch(e){}document.body.classList.remove('adm');OC=[];OFIRST=true;CFG.cupons=undefined;go('home');loadPublic()}
 async function admIn(token){ADM=token;try{sessionStorage.setItem('grill_adm',token)}catch(e){}document.body.classList.add('adm');
- const r=await api('/admin/cfg',{tok:ADM});if(!r.ok){admOut();return false}Object.assign(CFG,r.d.cfg);applyCfg();await refreshOrders();return true}
+ const r=await api('/admin/cfg',{tok:ADM});if(!r.ok){admOut();return false}Object.assign(CFG,r.d.cfg);PROV=!!r.d.provisorio;applyCfg();await refreshOrders();return true}
 function openEntrada(){if(ADM){openPnl();return}const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');
  b.innerHTML=`<div class="sb"><h3>Área da loja</h3><p>Só para quem administra o restaurante.</p><div class="fg"><label>PIN do painel</label><input id="c-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div><div id="c-pinmsg" style="font-size:12px;color:#e0372b;min-height:16px"></div><button class="go full" id="c-pnl">Entrar</button><button class="go ghost full" id="c-x">Fechar</button></div>`;
  b.querySelector('#c-x').onclick=()=>sh.classList.remove('on');
  const go_=async()=>{const bt=b.querySelector('#c-pnl');bt.disabled=true;const r=await api('/admin/login',{m:'POST',b:{pin:$('c-pin').value}});bt.disabled=false;
   if(!r.ok){$('c-pinmsg').textContent=r.d.erro||'Não foi possível entrar.';return}
-  if(await admIn(r.d.token)){sh.classList.remove('on');openPnl()}};
+  if(await admIn(r.d.token)){sh.classList.remove('on');openPnl();if(PROV)forcarPin()}};
  b.querySelector('#c-pnl').onclick=go_;b.querySelector('#c-pin').onkeydown=e=>{if(e.key=='Enter')go_()}}
 /* ---- pedidos no painel: busca no servidor, avisa e imprime pedido novo ---- */
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},180);setTimeout(()=>{o.stop();a.close()},420)}catch(e){}}
@@ -446,5 +457,5 @@ async function refreshOrders(){if(!ADM)return;const r=await api('/admin/pedidos'
  if(!OFIRST&&novos.length){beep();if(CFG.imp&&CFG.imp.auto)novos.forEach(o=>printText(ticket(o)))}
  OFIRST=false;OLAST=Math.max(OLAST,...OC.map(o=>o.n),0);if(cur()=='pnl'&&!$('sh').classList.contains('on')&&PT=='ped')pnlDraw();else if(cur()=='pnl')pnlDraw()}
 const _op=openPnl;openPnl=function(){go('pnl');pnlDraw();refreshOrders()};
-applyCfg();loadPublic();if(ADM)admIn(ADM).then(ok=>{if(ok)document.body.classList.add('adm')});
+applyCfg();loadPublic();if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
 </script></body></html>
