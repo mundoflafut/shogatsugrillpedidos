@@ -354,8 +354,12 @@ async function trk(){const el=$('trk');if(!el||LASTN==null)return;const r=await 
  const steps=o.modo=='entrega'?['novo','aceito','preparo','pronto','saiu','entregue']:['novo','aceito','preparo','pronto','retirado'];
  const i=steps.indexOf(o.status);
  el.innerHTML='<h5>Acompanhe seu pedido</h5>'+(o.status=='cancelado'?'<div style="color:#e0372b;font-weight:700">Pedido cancelado pela loja.</div>':steps.map((s,k)=>`<div class="s ${k<i?'d':k==i?'n':''}">${ST[s][0]}</div>`).join(''))+'<div style="font-size:11.5px;color:var(--muted);margin-top:8px">Atualiza sozinho a cada 30 segundos.</div>'}
-setInterval(()=>{if(!document.hidden&&cur()=='done')trk()},30000);
-setInterval(()=>{if(!document.hidden&&ADM&&cur()=='pnl')refreshOrders()},20000);
+/* quase em tempo real: confere a cada 4 s enquanto a tela está aberta e vê na hora ao voltar para a aba */
+let _tb=false,_rb=false;
+const tickT=async()=>{if(_tb||document.hidden||cur()!='done')return;_tb=true;try{await trk()}finally{_tb=false}};
+const tickP=async()=>{if(_rb||document.hidden||!ADM||cur()!='pnl')return;_rb=true;try{await refreshOrders()}finally{_rb=false}};
+setInterval(tickT,4000);setInterval(tickP,4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickT();tickP()}});
 setInterval(()=>{if(!document.hidden&&cur()!='pnl')loadPublic()},120000);
 /* ---- painel ---- */
 let PT='ped',PF='at';
