@@ -626,8 +626,75 @@ async function relatorio(env, url) {
   });
 }
 
+/* ---------- equipe: usuários e papéis (admin, caixa, garçom, cozinha) ---------- */
+const PAPEIS = { admin: 'Administrador', caixa: 'Caixa', garcom: 'Garçom', cozinha: 'Cozinha' };
+async function staffList(env) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k='staff'").first();
+  try { return r ? JSON.parse(r.v) : []; } catch (e) { return []; }
+}
+const staffSave = (env, l) => env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('staff',?)").bind(JSON.stringify(l)).run();
+const rnd = n => hex(crypto.getRandomValues(new Uint8Array(n)).buffer).slice(0, n * 2);
+async function staffOk(env, req) {
+  const t = await readToken(env, req, 'stf');
+  if (!t) return null;
+  const u = (await staffList(env)).find(x => x.id === t.u);
+  return u ? { id: u.id, nome: u.nome, papel: u.papel } : null;
+}
+/* o que cada papel pode fazer no painel */
+function podeStaff(papel, path, method, body) {
+  if (path.startsWith('/admin/equipe') || path === '/admin/pin') return false;
+  if (papel === 'admin') return !(path === '/admin/pedidos' && method === 'DELETE');
+  if (method === 'GET' && (path === '/admin/pedidos' || path === '/admin/cfg')) return true;
+  const mS = path.match(/^\/admin\/pedido\/\d+\/(status|moto|msg|visto|reimprimir|link)$/);
+  if (!mS) return papel === 'caixa' && method === 'GET' && ['/admin/motos', '/admin/motos/pos', '/admin/relatorio'].includes(path);
+  const a = mS[1], st = String((body && body.status) || '');
+  if (papel === 'caixa') return true;
+  if (papel === 'cozinha') return a === 'reimprimir' || (a === 'status' && ['aceito', 'preparo', 'pronto'].includes(st));
+  if (papel === 'garcom') return a === 'reimprimir' || a === 'visto' || (a === 'status' && ['entregue', 'retirado'].includes(st));
+  return false;
+}
+async function staffEntrar(env, req) {
+  let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+  const ch = 'stf:' + ip(req);
+  if (await bloqueado(env, ch, 10)) return err('Muitas tentativas. Aguarde 15 minutos.', 429);
+  const cod = str(b.codigo, 40), r = await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind('inv:' + cod).first();
+  let inv = null; try { inv = r ? JSON.parse(r.v) : null; } catch (e) {}
+  if (!cod || !inv || inv.e < Date.now()) { await falhou(env, ch, 900000); return err('Convite inválido ou vencido. Peça um novo.', 401); }
+  await env.DB.prepare('DELETE FROM kv WHERE k=?').bind('inv:' + cod).run(); // uso único
+  const l = await staffList(env), u = { id: rnd(6), nome: inv.nome, papel: inv.papel, criado: Date.now() };
+  l.push(u); await staffSave(env, l);
+  return json({ token: await signToken(env, { r: 'stf', u: u.id, e: Date.now() + 14 * 864e5 }), nome: u.nome, papel: u.papel });
+}
+async function equipeAdmin(env, req, path, method) {
+  if (path === '/admin/equipe' && method === 'GET') {
+    const { results } = await env.DB.prepare("SELECT k,v FROM kv WHERE k LIKE 'inv:%'").all();
+    const conv = results.map(x => { try { const i = JSON.parse(x.v); return { codigo: x.k.slice(4), nome: i.nome, papel: i.papel, e: i.e }; } catch (e) { return null; } }).filter(x => x && x.e > Date.now());
+    return json({ equipe: await staffList(env), convites: conv, papeis: PAPEIS });
+  }
+  if (path === '/admin/equipe/convite' && method === 'POST') {
+    let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
+    const papel = String(b.papel || ''), nome = str(b.nome, 40);
+    if (!PAPEIS[papel]) return err('Papel inválido.');
+    if (!nome) return err('Informe o nome da pessoa.');
+    const cod = rnd(12), e = Date.now() + 24 * 3600000;
+    await env.DB.prepare('INSERT INTO kv(k,v) VALUES(?,?)').bind('inv:' + cod, JSON.stringify({ nome, papel, e })).run();
+    return json({ codigo: cod, e, papel, nome });
+  }
+  let m = path.match(/^\/admin\/equipe\/convite\/(\w+)$/);
+  if (m && method === 'DELETE') { await env.DB.prepare('DELETE FROM kv WHERE k=?').bind('inv:' + m[1]).run(); return json({ ok: true }); }
+  m = path.match(/^\/admin\/equipe\/(\w+)$/);
+  if (m && method === 'DELETE') { await staffSave(env, (await staffList(env)).filter(x => x.id !== m[1])); return json({ ok: true }); }
+  return err('Rota não encontrada.', 404);
+}
 async function admin(env, req, path, method) {
-  if (!(await admOk(env, req))) return err('Sessão expirada. Entre de novo.', 401);
+  const dono = await admOk(env, req);
+  if (!dono) {
+    const st = await staffOk(env, req);
+    if (!st) return err('Sessão expirada. Entre de novo.', 401);
+    let body = null; if (method !== 'GET') { try { body = await req.clone().json(); } catch (e) {} }
+    if (!podeStaff(st.papel, path, method, body)) return err('Seu perfil (' + PAPEIS[st.papel] + ') não tem permissão para isso.', 403);
+  } else if (path.startsWith('/admin/equipe')) return equipeAdmin(env, req, path, method);
+  if (path.startsWith('/admin/equipe')) return err('Só o dono (PIN) gerencia a equipe.', 403);
   if (path === '/admin/pin' && method === 'PUT') {
     let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
     const novo = String(b.novo || '');
@@ -810,6 +877,7 @@ async function api(env0, req) {
       const p = await perfil(env, t.s); return p ? json({ perfil: p }) : err('Conta não encontrada.', 401);
     }
     if (path === '/admin/login' && method === 'POST') return adminLogin(env, req);
+    if (path === '/staff/entrar' && method === 'POST') return staffEntrar(env, req);
     if (path.startsWith('/admin/')) return admin(env, req, path, method);
     m = path.match(/^\/slot\/(\w+)$/);
     if (m && SLOTS.includes(m[1]) && method === 'GET') return slot(env, m[1]);

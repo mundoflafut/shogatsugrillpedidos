@@ -520,19 +520,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickT();t
 setInterval(()=>{if(!document.hidden&&cur()!='pnl')loadPublic()},120000);
 /* ---- painel ---- */
 let PT='ped',PF='at';
-const PTABS=[['ped','ped','Pedidos'],['rel','rel','Relatórios'],['car','car','Cardápio'],['ent','ent','Entrega'],['map','map','Mapa'],['mot','mot','Entregadores'],['mkt','mkt','Marketing'],['cli','cli','Clientes'],['ava','ava','Avaliações'],['imp','imp','Impressão'],['msg','msg','Mensagens'],['loj','loj','Loja']];
+const PTABS=[['ped','ped','Pedidos'],['rel','rel','Relatórios'],['car','car','Cardápio'],['ent','ent','Entrega'],['map','map','Mapa'],['mot','mot','Entregadores'],['mkt','mkt','Marketing'],['cli','cli','Clientes'],['ava','ava','Avaliações'],['imp','imp','Impressão'],['msg','msg','Mensagens'],['loj','loj','Loja'],['eq','chef','Equipe']];
 let REL=null,RELD=null,CLI=null,AVA=null,MOTOS=[],CLQ='',PKEY='',TKN=0;
 function openPnl(){go('pnl');pnlDraw()}
 function drawTabs(){const nv=ORD().filter(o=>o.status=='novo').length,nc=ORD().filter(unread).length;
  $('ptabs').innerHTML=PTABS.map(([k,i,l])=>`<span data-t="${k}" class="${k==PT?'on':''}">${ic(i)} ${l}${k=='ped'&&(nv||nc)?' <u class="pb">'+(nv+nc)+'</u>':''}</span>`).join('')}
 function pnlDraw(){const b=$('pnlbody');drawTabs();
- const sy=window.scrollY;b.innerHTML=({ped:pPed,rel:pRel,car:pCar,ent:pEnt,map:pMapa,mot:pMot,mkt:pMkt,cli:pCli,ava:pAva,imp:pImp,msg:pMsg,loj:pLoj})[PT]();window.scrollTo(0,sy);if(PT=='ent')lojaMapa()}
+ const sy=window.scrollY;b.innerHTML=({ped:pPed,rel:pRel,car:pCar,ent:pEnt,map:pMapa,mot:pMot,mkt:pMkt,cli:pCli,ava:pAva,imp:pImp,msg:pMsg,loj:pLoj,eq:pEq})[PT]();window.scrollTo(0,sy);if(PT=='ent')lojaMapa()}
 async function loadTab(k){let r;
  if(k=='rel'){const d=RELD||{de:'',ate:''};r=await api('/admin/relatorio?de='+d.de+'&ate='+d.ate,{tok:ADM});if(r.ok){REL=r.d;RELD={de:r.d.de,ate:r.d.ate}}}
  else if(k=='cli'){r=await api('/admin/clientes',{tok:ADM});if(r.ok)CLI=r.d.clientes}
  else if(k=='ava'){r=await api('/admin/avaliacoes',{tok:ADM});if(r.ok)AVA=r.d}
  else if(k=='map'){return loadMapa()}
  else if(k=='imp'){r=await api('/admin/printkey',{tok:ADM});if(r.ok)PKEY=r.d.chave}
+ else if(k=='eq'){r=await api('/admin/equipe',{tok:ADM});if(r.ok)EQ=r.d}
  else if(k=='mot'||k=='ped'){r=await api('/admin/motos',{tok:ADM});if(r.ok)MOTOS=r.d.motos}
  else return;
  if(r.s==401)return admOut();if(PT==k&&cur()=='pnl')pnlDraw()}
@@ -584,6 +585,14 @@ function pCli(){const q=CLQ.toLowerCase(),L=(CLI||[]).filter(c=>!q||c.nome.toLow
 function pAva(){const a=AVA;if(!a)return'<div class="sec"><p style="color:var(--muted)">Carregando…</p></div>';
  return`<div class="sec"><h5>Avaliações dos clientes</h5>${a.nota?`<div style="font-size:15px;margin-bottom:8px"><b style="color:var(--gold)">★ ${String(a.nota.media).replace('.',',')}</b> em ${a.nota.n} avaliações</div>`:'<p style="font-size:12px;color:var(--muted)">A nota só aparece para os clientes depois de 3 avaliações.</p>'}
  ${a.avaliacoes.length?a.avaliacoes.map(v=>`<div class="rowc" style="align-items:flex-start"><div><b>#${v.n} · ${esc(v.nome)}</b><div style="color:var(--gold)">${'★'.repeat(v.nota)}${'☆'.repeat(5-v.nota)}</div>${v.txt?`<div style="font-size:13px">${esc(v.txt)}</div>`:''}</div><span style="font-size:11px;color:var(--muted)">${new Date(v.t).toLocaleDateString('pt-BR')}</span></div>`).join(''):'<p style="color:var(--muted)">Ainda não há avaliações.</p>'}</div>`}
+let EQ={equipe:[],convites:[]},EQN=null,EQP='caixa',EQNOME='';
+function pEq(){const P_={admin:'Administrador',caixa:'Caixa',garcom:'Garçom',cozinha:'Cozinha'},DS={admin:'Tudo, menos PIN e equipe',caixa:'Pedidos, entregas, impressão e relatório',garcom:'Vê pedidos, marca entregue/retirado, reimprime',cozinha:'Vê pedidos e marca aceito, preparo e pronto'};
+ return`<div class="sec"><h5>Convidar pessoa</h5><p style="font-size:12px;color:var(--muted);margin-bottom:8px">Gera um QR/link de uso único (vale 24 h). A pessoa abre no celular e entra com o perfil escolhido, sem precisar do PIN do painel. Você pode remover o acesso quando quiser.</p>
+ <div class="fg"><label>Nome</label><input id="eq-n" maxlength="40" value="${esc(EQNOME)}"></div><div class="fg"><label>Perfil</label><div class="opt">${Object.keys(P_).map(k=>`<span data-a="eqp" data-v="${k}" class="${EQP==k?'on':''}">${P_[k]}</span>`).join('')}</div><p style="font-size:12px;color:var(--muted);margin-top:6px">${DS[EQP]}</p></div>
+ <div id="eq-m" style="font-size:12px;color:#e0372b;min-height:16px"></div><button class="go full" data-a="eqc">Gerar QR de convite</button>
+ ${EQN?`<div style="text-align:center;margin:14px 0">${qrSvg(EQN.link,190)}<div style="font-size:13px;margin:8px 0"><b>${esc(EQN.nome)}</b> · ${P_[EQN.papel]}<br><span style="color:var(--muted);font-size:12px">vale até ${new Date(EQN.e).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div><input readonly value="${esc(EQN.link)}" onclick="this.select()" style="width:100%;font-size:12px"><button class="go ghost full" data-a="eqcp" style="margin-top:8px">Copiar link</button></div>`:''}</div>
+ <div class="sec"><h5>Equipe com acesso</h5>${EQ.equipe.map(u=>`<div class="rowc" style="align-items:center;gap:8px"><b style="flex:1">${esc(u.nome)}<div style="font-size:11.5px;color:var(--muted);font-weight:400">${P_[u.papel]||u.papel}</div></b><i class="rm" data-a="eqd" data-id="${u.id}" data-nm="${esc(u.nome)}" title="Remover acesso">✕</i></div>`).join('')||'<p style="color:var(--muted);font-size:13px">Ninguém convidado ainda.</p>'}</div>
+ ${EQ.convites.length?`<div class="sec"><h5>Convites pendentes</h5>${EQ.convites.map(c=>`<div class="rowc" style="align-items:center;gap:8px"><b style="flex:1">${esc(c.nome)}<div style="font-size:11.5px;color:var(--muted);font-weight:400">${P_[c.papel]} · aguardando abrir</div></b><i class="rm" data-a="eqx" data-id="${c.codigo}" title="Cancelar convite">✕</i></div>`).join('')}</div>`:''}`}
 function pMot(){const lk=location.origin+'/?entregador',D_=CFG.disp||{modo:'oferta',quando:'preparo'};
  return`<div class="sec"><h5>Como as entregas chegam</h5><div class="opt" id="dm"><span data-v="oferta" class="${D_.modo=='oferta'?'on':''}">Oferecer aos entregadores</span><span data-v="manual" class="${D_.modo=='manual'?'on':''}">Eu escolho o entregador</span></div><p style="font-size:12px;color:var(--muted);margin:8px 0">${D_.modo=='oferta'?'O pedido aparece no app de todos os entregadores cadastrados. O primeiro que aceitar fica com a entrega. Quem ligou "aceitar automaticamente" recebe sozinho.':'Nada é oferecido. Você atribui cada pedido na aba Pedidos (e pode mandar o link/QR).'}</p>${D_.modo=='oferta'?`<div class="opt" id="dq"><span data-v="preparo" class="${D_.quando=='preparo'?'on':''}">Oferecer ao iniciar o preparo</span><span data-v="pronto" class="${D_.quando=='pronto'?'on':''}">Só quando estiver pronto</span></div>`:''}</div>
  <div class="sec"><h5>Entregadores</h5>${MOTOS.map(m=>`<div class="rowc" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1;min-width:120px">🏍 ${esc(m.nome)}<div style="font-size:11.5px;color:var(--muted);font-weight:400">${m.tel?'📞 '+esc(m.tel):'sem telefone'}</div></div><span class="tg ${m.auto?'on':''}" data-a="mauto" data-id="${m.id}" title="Recebe as entregas sem precisar aceitar">${m.auto?'Aceite automático':'Aceite manual'}</span><i class="rm" data-a="mtel" data-id="${m.id}" title="Telefone">📞</i><i class="rm" data-a="md" data-id="${m.id}">✕</i></div>`).join('')||'<p style="color:var(--muted);font-size:13px">Nenhum entregador cadastrado.</p>'}
@@ -620,7 +629,12 @@ function showTicket(t){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('
 async function setSt(n,s,mt){const r=await api('/admin/pedido/'+n+'/status',{m:'POST',tok:ADM,b:{status:s,motivo:mt}});if(r.s==401)return admOut();if(!r.ok)alert(r.d.erro||'Erro ao mudar status');await refreshOrders()}
 $('pnl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.target.closest('#ptabs span'),f=e.target.closest('#pf span');
  if(t){PT=t.dataset.t;pnlDraw();loadTab(PT);return}if(f){PF=f.dataset.f;pnlDraw();return}if(!a)return;const A=a.dataset.a,n=+a.dataset.n;
- if(A=='nx'){const o=ORD().find(x=>x.n==n);setSt(n,NEXT(o))}
+ if(A=='eqp'){EQNOME=($('eq-n')||{}).value||'';EQP=a.dataset.v;pnlDraw()}
+ else if(A=='eqc'){const nome=($('eq-n').value||'').trim();EQNOME=nome;if(!nome){$('eq-m').textContent='Informe o nome da pessoa.';return}api('/admin/equipe/convite',{m:'POST',tok:ADM,b:{nome,papel:EQP}}).then(r=>{if(r.ok){EQN={...r.d,link:location.origin+'/?convite='+r.d.codigo};EQNOME='';loadTab('eq')}else $('eq-m').textContent=r.d.erro||'Não foi possível gerar.'})}
+ else if(A=='eqcp'){try{navigator.clipboard.writeText(EQN.link)}catch(e){}a.textContent='Copiado ✓'}
+ else if(A=='eqd'){if(confirm('Remover o acesso de '+a.dataset.nm+'? O celular dela deixa de funcionar na hora.'))api('/admin/equipe/'+a.dataset.id,{m:'DELETE',tok:ADM}).then(()=>loadTab('eq'))}
+ else if(A=='eqx'){api('/admin/equipe/convite/'+a.dataset.id,{m:'DELETE',tok:ADM}).then(()=>loadTab('eq'))}
+ else if(A=='nx'){const o=ORD().find(x=>x.n==n);setSt(n,NEXT(o))}
  else if(A=='cx'){const mt=prompt('Motivo do cancelamento (fica registrado):');if(mt&&mt.trim())setSt(n,'cancelado',mt.trim())}
  else if(A=='lk'){const o=ORD().find(x=>x.n==n),lk=linkEnt(o),mo=MOTOS.find(m=>m.id==o.moto),tel=mo&&mo.tel?mo.tel:'',sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');
   const msg='Entrega #'+o.n+' - '+TH.nome+'\nCliente: '+o.nome+'\nBairro: '+o.bairro+'\nAbra para ver o endereço e aceitar:\n'+lk;
@@ -932,10 +946,18 @@ setInterval(()=>{if(!document.hidden&&cur()=='mot'&&MT&&!(MD&&DMAP&&false))motLo
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur()=='mot'&&MT){motLoad();try{if(navigator.wakeLock&&GW!==null)navigator.wakeLock.request('screen').then(w=>{WL=w}).catch(()=>{})}catch(e){}}});
 applyCfg();loadPublic();if(/[?&](entregador|e=\d)/.test(location.search)){const mf=document.createElement('link');mf.rel='manifest';mf.href='/entregador.webmanifest';document.head.appendChild(mf);document.title='Entregas · OHA Fusion Cuisine';MT?motLoad():motLogin()}if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
 
+/* ---- entrada da equipe por QR/link (/?convite=CODIGO) ---- */
+(function(){const m=location.search.match(/[?&]convite=(\w+)/);if(!m)return;
+document.body.classList.add('kds');document.title='Entrar na equipe · OHA Fusion Cuisine';const K=$('kds');
+K.innerHTML=`<div id="kdsl"><img src="${OHA_LOGO}" alt="OHA" style="width:100%;max-width:300px"><h2 id="cvh">Entrando na equipe…</h2><div id="cvm" style="min-height:44px;color:#aaa">Validando convite…</div></div>`;
+api('/staff/entrar',{m:'POST',b:{codigo:m[1]}}).then(r=>{if(r.ok&&r.d.token){try{localStorage.setItem('grill_stf',r.d.token);sessionStorage.removeItem('grill_adm')}catch(e){}
+ $('cvh').textContent='Bem-vindo(a), '+r.d.nome;$('cvm').textContent='Perfil: '+({admin:'Administrador',caixa:'Caixa',garcom:'Garçom',cozinha:'Cozinha'}[r.d.papel]||r.d.papel)+'. Abrindo…';
+ setTimeout(()=>location.replace(r.d.papel=='cozinha'?'/?cozinha':'/?operacao'),1200)}
+ else{$('cvh').textContent='Convite não aceito';$('cvm').style.color='#ffb4ab';$('cvm').textContent=r.d.erro||'Convite inválido. Peça um novo ao responsável.'}})})();
 /* ---- KDS / tela da cozinha e caixa (/?cozinha): só o botão PRONTO ---- */
 (function(){if(!/[?&]cozinha/.test(location.search))return;
 document.body.classList.add('kds');document.title='Cozinha · OHA Fusion Cuisine';
-const K=$('kds');let tok=null,som=true,vistos=null,timer=null,lista=[];try{tok=sessionStorage.getItem('grill_adm')}catch(e){}
+const K=$('kds');let tok=null,som=true,vistos=null,timer=null,lista=[];try{tok=sessionStorage.getItem('grill_adm')||localStorage.getItem('grill_stf')}catch(e){}
 const mm=ms=>Math.max(0,Math.floor(ms/60000));
 function bp(){if(!som)return;try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=988;g.gain.value=.2;o.start();setTimeout(()=>{o.frequency.value=1319},200);setTimeout(()=>{o.stop();a.close()},500)}catch(e){}}
 function login(msg){clearInterval(timer);K.innerHTML=`<div id="kdsl"><h2>🍳 Cozinha · ${esc(TH.nome||'OHA Fusion Cuisine')}</h2><p style="color:#aaa">Digite o PIN do painel</p><input id="kp" type="password" inputmode="numeric" autocomplete="off"><div id="km" style="color:#ffb4ab;min-height:22px;margin-bottom:8px">${msg||''}</div><button id="kb2">Entrar</button></div>`;
@@ -944,7 +966,7 @@ function login(msg){clearInterval(timer);K.innerHTML=`<div id="kdsl"><h2>🍳 Co
 function tela(){K.innerHTML=`<header><i class="ohaic" style="background-image:url(${OHA_LOGO})"></i><b>COZINHA</b><span class="cnt" id="kn">0</span><span class="sp"></span><span id="kt" style="color:#aaa"></span><button id="ks">🔔 Som: ligado</button><button id="kf">⛶ Tela cheia</button><button id="kx">Sair</button></header><div id="kdsg"></div><div id="kdsp"></div>`;
  $('ks').onclick=()=>{som=!som;$('ks').textContent='🔔 Som: '+(som?'ligado':'desligado');if(som)bp()};
  $('kf').onclick=()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen()};
- $('kx').onclick=()=>{tok=null;try{sessionStorage.removeItem('grill_adm')}catch(e){}login()};
+ $('kx').onclick=()=>{tok=null;try{sessionStorage.removeItem('grill_adm');localStorage.removeItem('grill_stf')}catch(e){}login()};
  $('kdsg').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;b.disabled=true;const r=await api('/admin/pedido/'+b.dataset.p+'/status',{m:'POST',tok,b:{status:'pronto'}});if(!r.ok){alert(r.d.erro||'Erro ao marcar.');b.disabled=false}else carregar()};
  $('kdsp').onclick=async e=>{const b=e.target.closest('[data-u]');if(!b)return;b.disabled=true;await api('/admin/pedido/'+b.dataset.u+'/status',{m:'POST',tok,b:{status:'preparo'}});carregar()};
  carregar();clearInterval(timer);timer=setInterval(carregar,5000)}
@@ -961,7 +983,7 @@ if(tok)tela();else login()})();
 document.body.classList.add('op');document.title='Operação · OHA Fusion Cuisine';
 const X=$('opx'),NAV=[['ini','home','Início'],['ped','ped','Pedidos'],['ent','ent','Entregas'],['map','map','Mapa'],['mais','menu','Mais']];
 let tok=null,tab='ini',flt='at',som=true,P=[],AG=null,MO=[],POS=null,online=true,sync=0,seen=null,tim=null,sel=null,MAPA=null,MK={},fitK='',sig='',busy=false;
-try{tok=sessionStorage.getItem('grill_adm')}catch(e){}
+try{tok=sessionStorage.getItem('grill_adm')||localStorage.getItem('grill_stf')}catch(e){}
 try{const c=JSON.parse(localStorage.getItem('op_cache')||'null');if(c){P=c.p||[];sync=c.t||0}}catch(e){}
 const FIM=['entregue','retirado','cancelado'],ATV=['novo','aceito','preparo','pronto','saiu'];
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),mins=o=>Math.floor((Date.now()-o.t)/60000);
@@ -1045,7 +1067,7 @@ async function clk(e){const a=e.target.closest('[data-a],[data-t]');if(!a)return
  else if(A=='som'){som=!som;pinta(true);if(som)bp()}
  else if(A=='tf'){const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen()}
  else if(A=='at'){await carregar();toast('Atualizado')}
- else if(A=='sair'){tok=null;try{sessionStorage.removeItem('grill_adm')}catch(e){}login()}
+ else if(A=='sair'){tok=null;try{sessionStorage.removeItem('grill_adm');localStorage.removeItem('grill_stf')}catch(e){}login()}
  else if(A=='msel'){sel=a.dataset.m||null;fitK='';mapaDesenha()}}
 /* mapa em tela inteira */
 async function mapaIni(){const b=$('opb');b.classList.add('full');b.innerHTML='<div id="opmap"></div><div class="opmc" id="opmc"></div><div class="opmi" id="opmi">Carregando mapa…</div>';
