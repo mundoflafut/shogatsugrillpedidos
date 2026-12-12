@@ -236,6 +236,10 @@ img,video,canvas,svg{max-width:100%}input,select,textarea{max-width:100%;font-si
 @media (hover:hover){.cat:hover,.it:hover,.offer:hover,.gcard:hover,.kc:hover{transform:translateY(-2px);box-shadow:0 8px 22px #000a,0 0 0 1px var(--gold)}.tabs span:hover,.ptabs span:hover,.opt span:hover,.chips span:hover{border-color:var(--gold2)}}
 .scr.on,#pnlbody{animation:scrin .28s ease-out}@keyframes scrin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+#pmap{height:calc(100vh - 230px);height:calc(100dvh - 230px);min-height:420px}
+#pmsec.pmfs{position:fixed;inset:0;z-index:60;margin:0!important;border-radius:0;display:flex;flex-direction:column;background:var(--bg);padding:12px;grid-column:auto}
+#pmsec.pmfs #pmap{flex:1;height:auto;min-height:0}
 </style></head><body><div id="opx"></div><div id="kds"></div><div id="app">
 
 <div class="scr on" id="home">
@@ -1158,7 +1162,7 @@ async function lojaCep(){if(CFG.ent.trava)return;const m=$('kc-m'),cep=$('k-cep'
  catch(e){m.innerHTML='<span style="color:#e0372b">Sem conexão para buscar o CEP. Tente de novo.</span>'}}
 /* painel: mapa ao vivo dos entregadores */
 let PMAP=null,PMK={};
-function pMapa(){return`<div class="sec"><h5>🗺 Entregadores ao vivo</h5><div id="pmap" style="height:440px;border-radius:12px;overflow:hidden;background:#111"></div><div id="pmap-l" style="margin-top:10px"></div></div><div class="warn">O mapa atualiza sozinho. O entregador só aparece se estiver com o app aberto e o GPS ligado. Posições com mais de 30 minutos somem.</div>`}
+function pMapa(){return`<div class="sec wide" id="pmsec"><h5 style="display:flex;align-items:center;justify-content:space-between">🗺 Entregadores ao vivo<button type="button" id="pmfs" aria-label="Tela inteira" onclick="var e=document.getElementById('pmsec'),o=e.classList.toggle('pmfs');this.textContent=o?'✕ Fechar':'⛶ Tela inteira';setTimeout(function(){try{PMAP&&PMAP.invalidateSize()}catch(x){}},60)" style="background:transparent;border:1.5px solid var(--gold2);color:var(--gold);border-radius:10px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer">⛶ Tela inteira</button></h5><div id="pmap" style="border-radius:12px;overflow:hidden;background:#111"></div><div id="pmap-l" style="margin-top:10px"></div></div><div class="warn">O mapa atualiza sozinho. O entregador só aparece se estiver com o app aberto e o GPS ligado. Posições com mais de 30 minutos somem.</div>`}
 async function loadMapa(){if(PT!='map'||!ADM||!$('pmap'))return;const r=await api('/admin/motos/pos',{tok:ADM});if(r.s==401)return admOut();if(!r.ok)return;
  try{await loadLeaflet()}catch(e){$('pmap').innerHTML='<p style="padding:20px;color:var(--muted)">Não consegui carregar o mapa. Confira a internet.</p>';return}
  if(!$('pmap'))return;if(!PMAP||!document.body.contains(PMAP.getContainer())){PMAP=novoMapa($('pmap'));PMK={};PMAP._fit=0}
