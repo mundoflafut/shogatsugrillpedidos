@@ -823,17 +823,17 @@ function spRun(host,S,o){o=o||{};const ks=(S.fotos||[]).filter(k=>CFG.sv&&CFG.sv
  if(!ks.length){host.innerHTML='<div class="spe">Adicione fotos para ver a prévia</div>';return()=>{}}
  const vid=S.modo=='video',n=ks.length,tot=Math.max(2,+S.dur||6),per=Math.max(vid?1:1.2,tot/n),ef=vid?'zoom':(S.efeito||'zoom');
  host.style.setProperty('--d',(per+.8)+'s');
- host.innerHTML=ks.map((k,i)=>`<div class="sps"><img src="/api/slot/${k}?v=${CFG.sv[k]}"></div>`).join('')+(vid?`<div class="spb">${ks.map(()=>'<i><b></b></i>').join('')}</div>`:'')+`<div class="spt">${esc(S.texto||(typeof TH!='undefined'&&TH.nome)||'')}</div>`+(o.skip?'<button class="spk" type="button">Pular ›</button>':'');
- const sl=[...host.querySelectorAll('.sps')],bs=[...host.querySelectorAll('.spb b')];let i=-1,tm=0,dead=0;
+ host.innerHTML=ks.map((k,i)=>`<div class="sps"><img src="/api/slot/${k}?v=${CFG.sv[k]}"></div>`).join('')+`<div class="spt">${esc(S.texto||(typeof TH!='undefined'&&TH.nome)||'')}</div>`;
+ const sl=[...host.querySelectorAll('.sps')],bs=[];let i=-1,tm=0,dead=0;
  const step=()=>{if(dead)return;i++;if(i>=n){if(o.loop){bs.forEach(b=>{b.style.transition='none';b.style.width='0'});i=-1;tm=setTimeout(step,400);return}o.end&&o.end();return}
   sl.forEach((e,j)=>{e.className='sps'+(j==i?' on e-'+ef+' k'+(i%4):'')});
   if(bs[i]){bs[i].style.transition='none';bs[i].style.width='0';void bs[i].offsetWidth;bs[i].style.transition='width '+per+'s linear';bs[i].style.width='100%'}
   tm=setTimeout(step,per*1000)};
- const sk=host.querySelector('.spk');if(sk)sk.onclick=e=>{e.stopPropagation();dead=1;clearTimeout(tm);o.end&&o.end()};
+ if(o.skip)host.onclick=()=>{dead=1;clearTimeout(tm);o.end&&o.end()};
  step();return()=>{dead=1;clearTimeout(tm)}}
 function spShow(){const S=CFG.splash;if(ADM||!S||!S.on||!(S.fotos||[]).some(k=>CFG.sv&&CFG.sv[k]))return;try{if(sessionStorage.getItem('grill_spl'))return;sessionStorage.setItem('grill_spl','1')}catch(e){}
  if(/[?&](entregador|e=\d|moto=)/.test(location.search))return;
- const d=document.createElement('div');d.id='spl';document.body.appendChild(d);let st;const fim=()=>{st&&st();d.style.transition='opacity .5s';d.style.opacity=0;setTimeout(()=>d.remove(),520)};st=spRun(d,S,{skip:1,end:fim})}
+ const d=document.createElement('div');d.id='spl';document.body.appendChild(d);let st;const fim=()=>{st&&st();d.style.transition='opacity .5s';d.style.opacity=0;setTimeout(()=>d.remove(),520)};st=spRun(d,S,{skip:1,end:fim});d.style.cursor='pointer'}
 let _spst=null;
 function spPrev(){const h=$('spph');if(!h)return;_spst&&_spst();_spst=spRun(h,CFG.splash,{loop:1})}
 function pSpl(){const S=CFG.splash=CFG.splash||{on:false,modo:'fotos',dur:6,efeito:'zoom',fotos:[],texto:''};
