@@ -236,33 +236,6 @@ img,video,canvas,svg{max-width:100%}input,select,textarea{max-width:100%;font-si
 @media (hover:hover){.cat:hover,.it:hover,.offer:hover,.gcard:hover,.kc:hover{transform:translateY(-2px);box-shadow:0 8px 22px #000a,0 0 0 1px var(--gold)}.tabs span:hover,.ptabs span:hover,.opt span:hover,.chips span:hover{border-color:var(--gold2)}}
 .scr.on,#pnlbody{animation:scrin .28s ease-out}@keyframes scrin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
-/* tela inicial sem rolagem no celular */
-.sbx{display:none}
-@media (max-width:700px){
-html,body{overscroll-behavior-y:none}
-#home.on{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
-#home>*{flex:none}
-#home .top{padding-top:max(10px,env(safe-area-inset-top))}
-#home .logo #logoimg{width:auto!important;max-width:78%;max-height:20dvh;margin:0 auto}
-#home .hero{flex:1 1 0;height:auto;min-height:96px;margin-top:2px}
-#home .hero h2{top:12%;font-size:clamp(18px,3.6dvh,26px)}
-#home .cats{margin-top:6px!important}
-#home .cat{padding:6px}
-#home .cat img,#home .cat .slot{height:clamp(52px,10dvh,96px)!important}
-#home .cat b{margin-top:4px;font-size:13.5px}
-#home .cat span{font-size:11px}
-#home .offer{height:clamp(60px,10dvh,100px);margin-top:8px}
-#home .sobre{margin:8px 14px 8px}
-#home .sobre button{padding:10px 14px}
-#home .rodape{margin-top:6px;font-size:10.5px;line-height:1.35}
-#home .wab{margin:6px 14px}
-#sobrebox.on{position:fixed;z-index:30;left:12px;right:12px;bottom:12px;max-height:75dvh;overflow:auto;box-shadow:0 0 0 100vmax #000a,0 10px 40px #000;animation:scrin .22s ease-out}
-.sbx{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--gold2);background:transparent;color:var(--gold);font-size:15px;padding:0;display:none}
-#sobrebox.on .sbx{display:grid;place-items:center}
-}
-@media (max-width:700px) and (max-height:700px){#home .hero{min-height:56px}#home .logo #logoimg{max-height:15dvh}#home .cat img,#home .cat .slot{height:clamp(44px,8dvh,70px)!important}#home .cat span{display:none}#home .offer{height:clamp(52px,9dvh,70px)}#home .offer small{display:none}#home .top{padding-top:6px}}
-@media (max-width:700px) and (max-height:600px){#home .logo #logoimg{max-height:16dvh}#home .cat span{display:none}#home .offer small{display:none}}
 </style></head><body><div id="opx"></div><div id="kds"></div><div id="app">
 
 <div class="scr on" id="home">
@@ -274,7 +247,7 @@ html,body{overscroll-behavior-y:none}
 <div class="cats" style="margin-top:10px;grid-template-columns:1fr"><div class="cat" onclick="menu('r')" style="display:flex;gap:10px;align-items:center"><div class="slot" id="slot2" style="width:120px;height:80px;flex:none"><img id="slotimg2" style="display:none"><span id="slotph2">🍚<br>sem foto</span></div><div><b style="margin:0">Risottos</b><span>Cremosos, feitos na hora</span></div><i>›</i></div></div>
 <div class="offer" onclick="menu('b')"><div><em>OFERTA ESPECIAL</em><b>Combo do Chef</b><small>Burger + Batata + Refrigerante</small><strong>R$ 39,90</strong></div><img src="img/baconfries.jpg"></div>
 <div class="sobre"><button type="button" id="sobrebtn" onclick="var b=document.getElementById('sobrebox'),o=b.classList.toggle('on');this.querySelector('i').textContent=o?'−':'+';if(o)setTimeout(function(){b.scrollIntoView({behavior:'smooth',block:'nearest'})},60)"><span>✦ Conheça a OHA Fusion Cuisine</span><i>+</i></button>
-<div id="sobrebox"><button type="button" class="sbx" aria-label="Fechar" onclick="document.getElementById('sobrebtn').click()">✕</button><h3>OHA FUSION CUISINE</h3><p class="lema">Sabores do mundo em um só lugar.</p>
+<div id="sobrebox"><h3>OHA FUSION CUISINE</h3><p class="lema">Sabores do mundo em um só lugar.</p>
 <div class="sbi"><b>Missão</b><p>Criar experiências gastronômicas com sabor, qualidade e excelência.</p></div>
 <div class="sbi"><b>Visão</b><p>Ser referência em gastronomia, inovação e atendimento.</p></div>
 <div class="sbi"><b>Valores</b><p>Qualidade, respeito, criatividade, hospitalidade e paixão pela gastronomia.</p></div></div>
