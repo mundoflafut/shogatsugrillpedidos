@@ -45,6 +45,7 @@ const DEFAULT_CFG = {
   fidel: { ativo: true, resgates: [{ pts: 100, desc: 10 }, { pts: 200, desc: 25 }] },
   whats: '',
   theme: { v: 2, nome: 'OHA FUSION CUISINE', gold: '#D6B46A', gold2: '#98733B', bg: '#080808', card: '#201D19', acc: '#2a2318' },
+  splash: { on: false, modo: 'fotos', dur: 6, efeito: 'zoom', fotos: [], texto: '' },
   sv: {}
 };
 const STATUS = ['novo', 'aceito', 'preparo', 'pronto', 'saiu', 'entregue', 'retirado', 'cancelado'];
@@ -133,7 +134,7 @@ async function getCfg(env) {
   return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: (c.theme && c.theme.v >= 2) ? { ...DEFAULT_CFG.theme, ...c.theme } : { ...DEFAULT_CFG.theme }, imp: impComSetores({ ...DEFAULT_CFG.imp, ...(c.imp || {}) }), msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
-  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: Object.fromEntries(Object.entries(c.itens).map(([k, v]) => { const { custo, ...r } = v; return [k, r]; })), novos: (c.novos || []).map(({ custo, ...r }) => r), grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
+  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: Object.fromEntries(Object.entries(c.itens).map(([k, v]) => { const { custo, ...r } = v; return [k, r]; })), novos: (c.novos || []).map(({ custo, ...r }) => r), grupos: c.grupos, theme: c.theme, splash: c.splash, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
 }
 const MODELOS = ['itens', 'completo', 'entrega'];
 function setoresPadrao(imp) {
@@ -170,7 +171,13 @@ function limparLogo(l, atual) {
 }
 /* ---------- cardápio editável: fotos, tamanhos, dados, estoque ---------- */
 const TAGS_OK = ['mais', 'veg', 'picante', 'semgluten', 'novo'], ALG_OK = ['gluten', 'lactose', 'ovo', 'frutosmar', 'amendoim', 'soja'];
-const slotOk = k => SLOTS.includes(k) || /^it[a-z0-9]{4,20}$/.test(k);
+const slotOk = k => SLOTS.includes(k) || /^(it|sp)[a-z0-9]{4,20}$/.test(k);
+function limparSplash(b, a) {
+  const o = { ...(a || {}) };
+  if (!b || typeof b !== 'object') return o;
+  const fotos = (Array.isArray(b.fotos) ? b.fotos : []).filter(k => /^sp[a-z0-9]{4,20}$/.test(k)).slice(0, 8);
+  return { on: !!b.on, modo: b.modo === 'video' ? 'video' : 'fotos', dur: Math.min(15, Math.max(2, Math.round(+b.dur || 6))), efeito: ['zoom', 'fade', 'slide'].includes(b.efeito) ? b.efeito : 'zoom', fotos: [...new Set(fotos)], texto: str(b.texto, 60) };
+}
 function limparItem(v, comNome) {
   v = v || {}; const o = {}, r2_ = x => Math.round(x * 100) / 100;
   if (+v.preco > 0 && +v.preco < 10000) o.preco = r2_(+v.preco);
@@ -263,6 +270,7 @@ function limparCfg(b, atual) {
     o.itens = it;
   }
   if ('novos' in b) o.novos = limparNovos(b.novos);
+  if ('splash' in b) o.splash = limparSplash(b.splash, atual.splash);
   if (b.theme && typeof b.theme === 'object') {
     const cor = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : d), t = atual.theme;
     o.theme = { v: 2, nome: str(b.theme.nome, 40) || t.nome, gold: cor(b.theme.gold, t.gold), gold2: cor(b.theme.gold2, t.gold2), bg: cor(b.theme.bg, t.bg), card: cor(b.theme.card, t.card), acc: cor(b.theme.acc, t.acc) };
