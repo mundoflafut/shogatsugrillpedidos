@@ -613,6 +613,18 @@ async function printAdmin(env, req, path, method) {
     const l = await pjobs(env); l.push({ id: rnd(5), setor: s.id, dados: testeCupom(cfg, s), t: Date.now() }); await pjobsSave(env, l);
     return json({ ok: true });
   }
+  if (path === '/admin/print/previa' && method === 'POST') {
+    const s = cfg.imp.setores.find(x => x.id === b.setor); if (!s) return err('Setor não encontrado.', 404);
+    const cols = cfg.imp.largura === '58mm' ? 32 : 42;
+    if (b.tipo === 'teste') return json({ dados: testeCupom(cfg, s), cols });
+    if (b.tipo === 'fechamento') { const r = await relatorioDados(env, b.de, b.ate || b.de); return json({ dados: fechamentoCupom(r, cfg, s), cols }); }
+    const row = await env.DB.prepare('SELECT id,t,status,modo,total,dados FROM pedidos ORDER BY id DESC LIMIT 1').first();
+    let o = row ? linha(row) : null, exemplo = false;
+    if (!o) { exemplo = true; o = { n: 1001, t: Date.now(), modo: 'entrega', nome: 'Maria Souza', tel: '22999990000', rua: 'Rua das Flores', num: '120', comp: 'ap 2', bairro: 'Centro', pg: 'Dinheiro', troco: 'R$ 100', obs: 'Sem cebola, caprichar no bacon', sub: 79.8, fee: 8, desc: 0, total: 87.8, itens: [{ nome: 'X-Bacon Supremo', q: 2, preco: 39.9, op: [] }] }; }
+    if (!o.prev) o.prev = Date.now() + 40 * 60000;
+    const link = o.modo === 'entrega' && s.modelo === 'entrega' ? await linkEntrega(env, new URL(req.url).origin, o.n) : '';
+    return json({ dados: cupom(o, s, cfg, link), cols, n: o.n, exemplo });
+  }
   if (path === '/admin/print/fechamento' && method === 'POST') {
     const s = cfg.imp.setores.find(x => x.id === b.setor) || cfg.imp.setores.find(x => x.ativo && x.modelo === 'completo') || cfg.imp.setores.find(x => x.ativo);
     if (!s) return err('Ative um setor de impressão (de preferência o Caixa) na aba Impressão.');
