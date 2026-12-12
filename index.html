@@ -1020,7 +1020,7 @@ $('pnl').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.t
   b.querySelector('#rp-x').onclick=()=>sh.classList.remove('on');b.querySelectorAll('[data-rp]').forEach(bt=>bt.onclick=async()=>{const r=await api('/admin/pedido/'+n+'/reimprimir',{m:'POST',tok:ADM,b:{setor:bt.dataset.rp}});bt.textContent=r.ok?'Enviado ✓':'Erro'})}
  else if(A=='pvm'){PK=a.dataset.v;try{localStorage.setItem('pk_vm',PK)}catch(e){}pnlDraw()}
  else if(A=='pacall'){a.disabled=true;(async()=>{for(const o of ORD().filter(x=>x.status=='novo'))await api('/admin/pedido/'+o.n+'/status',{m:'POST',tok:ADM,b:{status:'aceito'}});await refreshOrders();pnlDraw()})()}
- else if(A=='aaP'){api('/admin/aceite-auto',{m:'POST',tok:ADM,b:{on:!CFG.aceiteAuto}}).then(r=>{if(r.ok){CFG.aceiteAuto=!!r.d.aceiteAuto;pnlDraw()}else alert((r.d&&r.d.erro)||'Não foi possível.')})}
+ else if(A=='aaP'){api('/admin/aceite-auto',{m:'POST',tok:ADM,b:{on:!CFG.aceiteAuto}}).then(r=>{if(r.ok){CFG.aceiteAuto=!!r.d.aceiteAuto;if(r.d.impAuto&&CFG.imp)CFG.imp.auto=true;pnlDraw()}else alert((r.d&&r.d.erro)||'Não foi possível.')})}
  else if(A=='ia'){if(CFG.imp.agente){alert('A impressão sem navegador está ligada. Desligue-a para usar a impressão pelo navegador.');return}CFG.imp.auto=!CFG.imp.auto;saveCfg();pnlDraw()}
  else if(A=='ag'){CFG.imp.agente=!CFG.imp.agente;saveCfg();pnlDraw()}
  else if(A=='pc'){try{navigator.clipboard.writeText(PKEY)}catch(x){$('pk').select()}a.textContent='Copiado ✓'}
@@ -1439,7 +1439,7 @@ async function clk(e){const a=e.target.closest('[data-a],[data-t]');if(!a)return
  if(A=='go'){if(a.dataset.f)flt=a.dataset.f;setTab(a.dataset.t)}
  else if(A=='fl'){flt=a.dataset.f;pinta(true)}
  else if(A=='vm'){VM=a.dataset.v;try{localStorage.setItem('op_vm',VM)}catch(e){}pinta(true)}
- else if(A=='aa'){const r=await post('/admin/aceite-auto',{on:!AA});if(r){AA=!!r.d.aceiteAuto;toast(AA?'Aceite automático LIGADO':'Aceite automático desligado');pinta(true)}}
+ else if(A=='aa'){const r=await post('/admin/aceite-auto',{on:!AA});if(r){AA=!!r.d.aceiteAuto;if(r.d.impAuto&&CFG.imp)CFG.imp.auto=true;toast(AA?'Aceite automático LIGADO + impressão automática':'Aceite automático desligado');pinta(true)}}
  else if(A=='acall'){a.disabled=true;for(const o of P.filter(x=>x.status=='novo'))await post('/admin/pedido/'+o.n+'/status',{status:'aceito'});toast('Pedidos aceitos');await carregar()}
  else if(A=='rp'){const o=P.find(x=>x.n==n);if(!o)return;if(AG&&!AG.ativo){toast('Ative o agente de impressão no painel (aba Impressão).');return}
   const lab=s=>s.modelo=='entrega'?'🛵 Cupom do motoboy (QR do GPS) · '+s.nome:s.modelo=='completo'?'🧾 Cupom de fechamento · '+s.nome:'🍳 Itens do pedido · '+s.nome;

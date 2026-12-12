@@ -1007,8 +1007,8 @@ async function admin(env, req, path, method) {
   }
   if (path === '/admin/aceite-auto' && method === 'POST') {
     let b = {}; try { b = await req.json(); } catch (e) { }
-    const c0 = await getCfg(env); c0.aceiteAuto = !!b.on; await saveCfg(env, c0);
-    return json({ ok: true, aceiteAuto: c0.aceiteAuto });
+    const c0 = await getCfg(env); c0.aceiteAuto = !!b.on; if (c0.aceiteAuto) c0.imp.auto = true; await saveCfg(env, c0);
+    return json({ ok: true, aceiteAuto: c0.aceiteAuto, impAuto: !!c0.imp.auto, agente: !!c0.imp.agente });
   }
   if (path === '/admin/pedidos' && method === 'GET') {
     const desde = Date.now() - 36 * 3600000;
