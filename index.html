@@ -460,8 +460,8 @@ if(!CFG.msgs.entregue)CFG.msgs.entregue='Pedido entregue. Obrigado!';
 let _sc=null;const CFG_KEYS=['aberto','horario','min','taxa','tempo','bairros','cupons','msgs','imp','itens','theme','ent','camp','fidel','whats','grupos','disp','novos','splash','catn'];
 async function saveCfgNow(){if(!ADM)return;const b={};CFG_KEYS.forEach(k=>{if(k in CFG)b[k]=CFG[k]});const r=await api('/admin/cfg',{m:'PUT',tok:ADM,b});if(r.s==401){admOut();return}if(r.ok){Object.assign(CFG,r.d.cfg);applyCfg()}else alert(r.d.erro||'Não foi possível salvar.')}
 const saveCfg=()=>{clearTimeout(_sc);_sc=setTimeout(saveCfgNow,500)};
-async function loadPublic(){const r=await api('/cardapio');if(!r.ok)return;const c=r.d.cfg;NOTA=r.d.nota||null;if(ADM){['aberto','horario','sv'].forEach(k=>CFG[k]=c[k])}else Object.assign(CFG,c);
- if(c.theme){Object.assign(TH,c.theme);TH.logo=c.sv&&c.sv.logo?'/api/slot/logo?v='+c.sv.logo:'';applyTheme()}applyCfg();applyCatN();if(window.sync_massas)sync_massas();if(window.sync_risotos)sync_risotos();if(!window._spd){window._spd=1;spShow()}}
+let _pubSig='';async function loadPublic(){const r=await api('/cardapio');if(!r.ok)return;const c=r.d.cfg;const sig=JSON.stringify(r.d);if(sig===_pubSig)return;_pubSig=sig;NOTA=r.d.nota||null;if(ADM){['aberto','horario','sv'].forEach(k=>CFG[k]=c[k])}else Object.assign(CFG,c);
+ if(c.theme){Object.assign(TH,c.theme);TH.logo=c.sv&&c.sv.logo?'/api/slot/logo?v='+c.sv.logo:'';applyTheme()}applyCfg();applyCatN();try{if(cur()=='menu'&&!$('sh').classList.contains('on'))draw()}catch(e){}if(window.sync_massas)sync_massas();if(window.sync_risotos)sync_risotos();if(!window._spd){window._spd=1;spShow()}}
 /* ---- sons e avisos (guardado em cada aparelho): 5 toques, aviso falado, volume; pedido chegou / mensagem / pedido atrasado ---- */
 const SND=(()=>{
  const TONES=[['Sino',[[988,.18,'sine'],[1319,.32,'sine']]],['Campainha',[[700,.12,'square'],[900,.12,'square'],[700,.12,'square'],[900,.12,'square']]],['Alerta',[[440,.2,'sawtooth'],[660,.2,'sawtooth'],[880,.32,'sawtooth']]],['Suave',[[523,.14,'triangle'],[659,.14,'triangle'],[784,.14,'triangle'],[1047,.32,'triangle']]],['Urgente',[[1200,.09,'square'],[0,.05],[1200,.09,'square'],[0,.05],[1200,.09,'square'],[0,.05],[1200,.09,'square'],[0,.05],[1200,.22,'square']]]];
@@ -619,7 +619,7 @@ const tickT=async()=>{if(_tb||document.hidden||cur()!='done')return;_tb=true;try
 const tickP=async()=>{if(_rb||document.hidden||!ADM||cur()!='pnl')return;_rb=true;try{await refreshOrders();if(PT=='map')await loadMapa()}finally{_rb=false}};
 setInterval(tickT,4000);setInterval(tickP,4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickT();tickP()}});
-setInterval(()=>{if(!document.hidden&&cur()!='pnl')loadPublic()},120000);
+setInterval(()=>{if(!document.hidden&&cur()!='pnl')loadPublic()},7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur()!='pnl')loadPublic()});
 
 /* ---- impressão por setores: setores, logo do cupom, impressoras encontradas, fechamento ---- */
 let DESC={lista:[],t:0,procurando:false,agenteVis:0};
