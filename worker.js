@@ -184,6 +184,7 @@ function limparItem(v, comNome) {
   if (+v.preco > 0 && +v.preco < 10000) o.preco = r2_(+v.preco);
   if (v.disp === false) o.disp = false;
   if (v.hide === true) o.hide = true;
+  if (typeof v.nome === 'string' && v.nome.trim()) o.nome = str(v.nome, 60);
   if (typeof v.desc === 'string') o.desc = str(v.desc, 300);
   o.fotos = (Array.isArray(v.fotos) ? v.fotos : []).map(x => String(x)).filter(x => /^it[a-z0-9]{4,20}$/.test(x)).slice(0, 4);
   o.tam = (Array.isArray(v.tam) ? v.tam : []).slice(0, 6).map(t => ({ n: str(t.n, 24), p: Math.min(9999, Math.max(0, r2_(+t.p || 0))), g: Math.min(5000, Math.max(0, parseInt(t.g) || 0)) })).filter(t => t.n && t.p > 0);
@@ -206,7 +207,9 @@ function limparNovos(l) {
   return out;
 }
 const slugItem = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24);
+const rk = (cfg, n) => { if (n in CATALOGO || (cfg.novos || []).some(x => x.nome === n)) return n; for (const [k, v] of Object.entries(cfg.itens || {})) if (v && v.nome === n && k in CATALOGO) return k; return n; };
 const itemInfo = (cfg, nome) => {
+  nome = rk(cfg, nome);
   const nv = (cfg.novos || []).find(x => x.nome === nome);
   if (nv) return { ...nv, existe: true };
   return nome in CATALOGO ? { ...(cfg.itens[nome] || {}), preco: (cfg.itens[nome] || {}).preco > 0 ? cfg.itens[nome].preco : CATALOGO[nome], existe: true } : { existe: false };
@@ -373,8 +376,8 @@ async function criarPedido(env, req) {
   if (!Array.isArray(b.itens) || !b.itens.length || b.itens.length > 40) return err('Carrinho vazio.');
   const itens = []; let sub = 0; const pedEst = {};
   for (const i of b.itens) {
-    const nm = str(i.nome, 80), q = parseInt(i.q);
-    if (!itemInfo(cfg, nm).existe) return err('Item inexistente: ' + nm);
+    const nm0 = str(i.nome, 80), nm = rk(cfg, nm0), q = parseInt(i.q);
+    if (!itemInfo(cfg, nm).existe) return err('Item inexistente: ' + nm0);
     if (!(q >= 1 && q <= 20)) return err('Quantidade inválida.');
     const p = precoItem(cfg, nm);
     if (!p.disp) return err('Item esgotado: ' + nm);
@@ -390,7 +393,7 @@ async function criarPedido(env, req) {
       if (nomes.length) op.push({ g: g.nome, t: g.tipo, o: nomes, p: nomes.map(nn => g.ops.find(x => x.n === nn).p) });
     }
     const un = r2(p.preco + extra);
-    itens.push({ nome: nm, q, preco: un, ...(op.length ? { op } : {}) }); sub += q * un;
+    itens.push({ nome: nm0, q, preco: un, ...(op.length ? { op } : {}) }); sub += q * un;
   }
   sub = r2(sub);
   if (sub < cfg.min) return err('Pedido mínimo: R$ ' + cfg.min.toFixed(2).replace('.', ','));
@@ -598,7 +601,7 @@ const R2s = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 function itensDoSetor(o, s, cfg) {
   if (s.modelo === 'itens' && cfg) {
     const ov = o.itens.filter(i => itemInfo(cfg, i.nome).setor), sem = o.itens.filter(i => !itemInfo(cfg, i.nome).setor);
-    const catN = n => CATEGORIA[n] || (itemInfo(cfg, n).cat || ''), base = itensDoSetor0({ ...o, itens: sem }, s, catN);
+    const catN = n => CATEGORIA[rk(cfg, n)] || (itemInfo(cfg, n).cat || ''), base = itensDoSetor0({ ...o, itens: sem }, s, catN);
     return [...base, ...ov.filter(i => itemInfo(cfg, i.nome).setor === s.id)];
   }
   return itensDoSetor0(o, s);
