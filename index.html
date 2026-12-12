@@ -241,7 +241,7 @@ body.op #app,body.op #kds{display:none}#opx{display:none;position:fixed;inset:0;
 <div class="sec sum" id="chksum"></div><div style="padding:0 14px"><button class="go full" onclick="finish()">Confirmar pedido</button></div></div>
 
 <div class="scr" id="mot"><div class="bar"><i></i><b>🏍 Entregas</b><i onclick="motSair()" title="Sair">⎋</i></div><div id="motbody"></div></div>
-<div class="scr" id="pnl"><div class="bar"><i onclick="go('home')">‹</i><b style="display:flex;align-items:center;gap:8px;justify-content:center"><img src="/api/app-icon.jpg" alt="" style="width:26px;height:26px;border-radius:7px">Painel</b><i></i></div><div class="ptabs" id="ptabs"></div><div id="pnlbody"></div></div>
+<div class="scr" id="pnl"><div class="bar"><i onclick="go('home')">‹</i><b>Painel</b><i></i></div><div class="ptabs" id="ptabs"></div><div id="pnlbody"></div></div>
 <div class="scr" id="done"><div class="ok"><div class="big">✅</div><h2>Pedido recebido!</h2><div class="sec" id="trk" style="text-align:left"></div><div id="dn" style="color:var(--muted);font-size:14px;line-height:1.6"></div><div class="sec sum" id="dsum" style="margin:16px 0;text-align:left"></div><button class="go full" onclick="reset()">Novo pedido</button></div></div>
 
 <div class="fin" id="fin"><span class="cb" onclick="go('cart')" style="font-size:24px">🛒<u class="cn">0</u></span><div><small>Total:</small><b class="tt">R$ 0,00</b></div><button class="go" onclick="go('cart')">Ver pedido</button></div>
@@ -420,7 +420,7 @@ function lum(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;retur
 function applyTheme(){const r=document.documentElement.style;r.setProperty('--gold',TH.gold);r.setProperty('--gold2',TH.gold2);r.setProperty('--bg',TH.bg);r.setProperty('--card',TH.card);r.setProperty('--acc',TH.acc);r.setProperty('--acc2',TH.acc);
 r.setProperty('--line','color-mix(in srgb,'+TH.gold+' 20%,'+TH.bg+')');r.setProperty('--on',lum(TH.gold)>.45?'#1a1203':'#fff');
 document.querySelectorAll('#brand1').forEach(e=>e.innerHTML=TH.nome.replace(' ','<br>'));
-const li=$('logoimg');li.src=TH.logo||'/api/app-icon.jpg';if(!TH.logo){li.style.borderRadius='18px';li.style.height='84px'}else{li.style.borderRadius='';li.style.height='56px'}li.alt=TH.nome;
+const li=$('logoimg');li.src=TH.logo||OHA_LOGO;li.alt=TH.nome;
 document.title=TH.nome}
 let _tt=null;function saveTheme(){applyTheme();if(!ADM)return;clearTimeout(_tt);_tt=setTimeout(()=>{CFG.theme={nome:TH.nome,gold:TH.gold,gold2:TH.gold2,bg:TH.bg,card:TH.card,acc:TH.acc};saveCfgNow()},700)}
 function openCfg(){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');
