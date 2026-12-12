@@ -37,6 +37,7 @@ const DEFAULT_CFG = {
   },
   imp: { nome: 'Cozinha', largura: '80mm', vias: 1, auto: true, agente: false, agenteDesde: 0, setores: null, logo: null },
   itens: {},
+  novos: [],
   disp: { modo: 'oferta', quando: 'preparo' },
   grupos: [{"id": "g1", "nome": "Ponto da carne", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Mal passado", "p": 0}, {"n": "Ao ponto", "p": 0}, {"n": "Bem passado", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g2", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem tomate", "p": 0}, {"n": "Sem alface", "p": 0}, {"n": "Sem picles", "p": 0}, {"n": "Sem molho", "p": 0}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo", "Bacon & Cheddar Fries"]}, {"id": "g3", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Bacon extra", "p": 5}, {"n": "Queijo extra", "p": 4}, {"n": "Ovo", "p": 3}, {"n": "Hambúrguer extra", "p": 12}], "itens": ["X-Burguer Especial", "X-Bacon Supremo", "X-Egg Cheddar", "Double Burger", "Smash Duplo"]}, {"id": "g4", "nome": "Tipo de massa", "tipo": "um", "obrig": true, "max": 1, "ops": [{"n": "Espaguete", "p": 0}, {"n": "Penne", "p": 0}, {"n": "Fettuccine", "p": 0}, {"n": "Talharim", "p": 0}, {"n": "Fusilli", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata"]}, {"id": "g5", "nome": "Retirar ingredientes", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Sem cebola", "p": 0}, {"n": "Sem alho", "p": 0}, {"n": "Sem sal", "p": 0}, {"n": "Sem pimenta", "p": 0}, {"n": "Sem queijo ralado", "p": 0}, {"n": "Sem manjericão", "p": 0}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}, {"id": "g6", "nome": "Adicionais", "tipo": "mais", "obrig": false, "max": 0, "ops": [{"n": "Parmesão extra", "p": 4}, {"n": "Bacon", "p": 5}, {"n": "Frango grelhado", "p": 9}], "itens": ["Espaguete à Carbonara", "Penne ao Molho Branco", "Fettuccine à Bolonhesa", "Lasanha à Bolonhesa", "Penne ao Pesto", "Spaghetti ao Pomodoro", "Penne all'Arrabbiata", "Risoto de Parmesão", "Risoto de Cogumelos", "Risoto de Camarão", "Risoto de Frango", "Risoto de Limão Siciliano"]}],
   ent: { modo: 'bairro', trava: false, endLoja: '', cepFaixas: [], lat: 0, lng: 0, kmFaixas: [{ ate: 3, taxa: 6 }, { ate: 6, taxa: 10 }, { ate: 10, taxa: 15 }], gratis: 0 },
@@ -132,7 +133,7 @@ async function getCfg(env) {
   return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: (c.theme && c.theme.v >= 2) ? { ...DEFAULT_CFG.theme, ...c.theme } : { ...DEFAULT_CFG.theme }, imp: impComSetores({ ...DEFAULT_CFG.imp, ...(c.imp || {}) }), msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
-  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: c.itens, grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
+  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: Object.fromEntries(Object.entries(c.itens).map(([k, v]) => { const { custo, ...r } = v; return [k, r]; })), novos: (c.novos || []).map(({ custo, ...r }) => r), grupos: c.grupos, theme: c.theme, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
 }
 const MODELOS = ['itens', 'completo', 'entrega'];
 function setoresPadrao(imp) {
@@ -166,6 +167,52 @@ function limparLogo(l, atual) {
   const wd = Math.round(+l.w), ht = Math.round(+l.h), d = String(l.d || '');
   if (!(wd >= 8 && wd <= 576 && wd % 8 === 0 && ht >= 1 && ht <= 300) || d.length !== Math.ceil(wd / 8 * ht / 3) * 4 || !/^[A-Za-z0-9+/=]+$/.test(d)) return atual;
   return { w: wd, h: ht, d };
+}
+/* ---------- cardápio editável: fotos, tamanhos, dados, estoque ---------- */
+const TAGS_OK = ['mais', 'veg', 'picante', 'semgluten', 'novo'], ALG_OK = ['gluten', 'lactose', 'ovo', 'frutosmar', 'amendoim', 'soja'];
+const slotOk = k => SLOTS.includes(k) || /^it[a-z0-9]{4,20}$/.test(k);
+function limparItem(v, comNome) {
+  v = v || {}; const o = {}, r2_ = x => Math.round(x * 100) / 100;
+  if (+v.preco > 0 && +v.preco < 10000) o.preco = r2_(+v.preco);
+  if (v.disp === false) o.disp = false;
+  if (v.hide === true) o.hide = true;
+  if (typeof v.desc === 'string') o.desc = str(v.desc, 300);
+  o.fotos = (Array.isArray(v.fotos) ? v.fotos : []).map(x => String(x)).filter(x => /^it[a-z0-9]{4,20}$/.test(x)).slice(0, 4);
+  o.tam = (Array.isArray(v.tam) ? v.tam : []).slice(0, 6).map(t => ({ n: str(t.n, 24), p: Math.min(9999, Math.max(0, r2_(+t.p || 0))), g: Math.min(5000, Math.max(0, parseInt(t.g) || 0)) })).filter(t => t.n && t.p > 0);
+  if (o.tam.length < 2) o.tam = [];
+  if (+v.de > 0 && +v.de < 10000) o.de = r2_(+v.de);
+  if (v.est !== null && v.est !== undefined && v.est !== '' && Number.isFinite(+v.est) && +v.est >= 0) o.est = Math.min(99999, Math.floor(+v.est));
+  if (+v.custo > 0 && +v.custo < 10000) o.custo = r2_(+v.custo);
+  o.serve = str(v.serve, 20); o.prep = Math.min(300, Math.max(0, parseInt(v.prep) || 0)); o.cod = str(v.cod, 12);
+  o.tags = (Array.isArray(v.tags) ? v.tags : []).filter(x => TAGS_OK.includes(x));
+  o.alg = (Array.isArray(v.alg) ? v.alg : []).filter(x => ALG_OK.includes(x));
+  if (v.setor) o.setor = str(v.setor, 12).replace(/[^\w]/g, '');
+  return o;
+}
+function limparNovos(l) {
+  const vistos = new Set(Object.keys(CATALOGO)), out = [];
+  for (const v of (Array.isArray(l) ? l : []).slice(0, 150)) {
+    const nome = str(v.nome, 60); if (!nome || vistos.has(nome)) continue; vistos.add(nome);
+    out.push({ id: str(v.id, 20).replace(/[^\w]/g, '') || 'n' + out.length, nome, cat: ['b', 'm', 'r'].includes(v.cat) ? v.cat : 'b', ...limparItem(v), preco: (+v.preco > 0 && +v.preco < 10000) ? Math.round(+v.preco * 100) / 100 : 0 });
+  }
+  return out;
+}
+const slugItem = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24);
+const itemInfo = (cfg, nome) => {
+  const nv = (cfg.novos || []).find(x => x.nome === nome);
+  if (nv) return { ...nv, existe: true };
+  return nome in CATALOGO ? { ...(cfg.itens[nome] || {}), preco: (cfg.itens[nome] || {}).preco > 0 ? cfg.itens[nome].preco : CATALOGO[nome], existe: true } : { existe: false };
+};
+const todosItens = cfg => [...Object.keys(CATALOGO), ...(cfg.novos || []).map(x => x.nome)];
+const labelTam = t => t.n + (t.g ? ' · ' + t.g + ' g' : '');
+function gruposDe(cfg) {
+  const G = (cfg.grupos || []).filter(g => !g.off).map(g => ({ ...g, ops: g.ops.filter(o => !o.off) })).filter(g => g.ops.length);
+  for (const nm of todosItens(cfg)) {
+    const it = itemInfo(cfg, nm); if (!it.tam || it.tam.length < 2) continue;
+    const mn = Math.min(...it.tam.map(t => t.p));
+    G.push({ id: 'tm_' + slugItem(nm), nome: 'Tamanho', tipo: 'um', obrig: true, max: 1, ops: it.tam.map(t => ({ n: labelTam(t), p: Math.round((t.p - mn) * 100) / 100 })), itens: [nm], virtual: true });
+  }
+  return G;
 }
 function limparCfg(b, atual) {
   const n = (v, d) => (Number.isFinite(+v) && +v >= 0 && +v < 100000 ? +v : d);
@@ -204,16 +251,18 @@ function limparCfg(b, atual) {
     o.grupos = b.grupos.slice(0, 20).map((g, gi) => ({
       id: str(g.id, 12).replace(/[^\w]/g, '') || 'g' + (Date.now() % 100000) + gi,
       nome: str(g.nome, 40), tipo: g.tipo === 'um' ? 'um' : 'mais', obrig: !!g.obrig, max: Math.min(30, Math.max(0, parseInt(g.max) || 0)),
-      ops: (Array.isArray(g.ops) ? g.ops : []).slice(0, 40).map(x => ({ n: str(x.n, 40), p: Math.min(999, Math.max(0, r2(+x.p || 0))) })).filter(x => x.n),
-      itens: (Array.isArray(g.itens) ? g.itens : []).filter(x => x in CATALOGO).slice(0, 40),
+      ops: (Array.isArray(g.ops) ? g.ops : []).slice(0, 40).map(x => ({ n: str(x.n, 40), p: Math.min(999, Math.max(0, r2(+x.p || 0))), ...(x.off === true ? { off: true } : {}) })).filter(x => x.n),
+      ...(g.off === true ? { off: true } : {}), pad: str(g.pad, 40),
+      itens: (Array.isArray(g.itens) ? g.itens : []).filter(x => x in CATALOGO || (('novos' in b ? limparNovos(b.novos) : (atual.novos || [])).some(n => n.nome === x))).slice(0, 40),
       ...(typeof g.oculto === 'boolean' ? { oculto: g.oculto } : {})
     })).filter(g => g.nome && g.ops.length);
   }
   if (b.itens && typeof b.itens === 'object') {
     const it = {};
-    for (const k of Object.keys(b.itens)) if (k in CATALOGO) { const v = b.itens[k] || {}; it[k] = {}; if (+v.preco > 0 && +v.preco < 10000) it[k].preco = r2(+v.preco); if (v.disp === false) it[k].disp = false; }
+    for (const k of Object.keys(b.itens)) if (k in CATALOGO) it[k] = limparItem(b.itens[k]);
     o.itens = it;
   }
+  if ('novos' in b) o.novos = limparNovos(b.novos);
   if (b.theme && typeof b.theme === 'object') {
     const cor = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : d), t = atual.theme;
     o.theme = { v: 2, nome: str(b.theme.nome, 40) || t.nome, gold: cor(b.theme.gold, t.gold), gold2: cor(b.theme.gold2, t.gold2), bg: cor(b.theme.bg, t.bg), card: cor(b.theme.card, t.card), acc: cor(b.theme.acc, t.acc) };
@@ -235,8 +284,8 @@ function opLinhas(i, comPreco = true) {
 }
 function descItem(i) { const l = opLinhas(i); return i.q + 'x ' + i.nome + (l.length ? ' (' + l.join('; ') + ')' : ''); }
 function precoItem(cfg, nome) {
-  const o = cfg.itens[nome] || {};
-  return { preco: o.preco > 0 ? o.preco : CATALOGO[nome], disp: o.disp !== false };
+  const o = itemInfo(cfg, nome), mn = o.tam && o.tam.length > 1 ? Math.min(...o.tam.map(t => t.p)) : 0;
+  return { preco: mn || o.preco, disp: o.disp !== false && !(typeof o.est === 'number' && o.est <= 0), est: typeof o.est === 'number' ? o.est : null };
 }
 /* ---------- frete (calculado sempre no servidor) ---------- */
 function km(a, b, c, d) {
@@ -312,14 +361,15 @@ async function criarPedido(env, req) {
     if (!rua || !num || (!bairro && cfg.ent.modo === 'bairro')) return err('Preencha rua, número e bairro.');
   }
   if (!Array.isArray(b.itens) || !b.itens.length || b.itens.length > 40) return err('Carrinho vazio.');
-  const itens = []; let sub = 0;
+  const itens = []; let sub = 0; const pedEst = {};
   for (const i of b.itens) {
     const nm = str(i.nome, 80), q = parseInt(i.q);
-    if (!(nm in CATALOGO)) return err('Item inexistente: ' + nm);
+    if (!itemInfo(cfg, nm).existe) return err('Item inexistente: ' + nm);
     if (!(q >= 1 && q <= 20)) return err('Quantidade inválida.');
     const p = precoItem(cfg, nm);
     if (!p.disp) return err('Item esgotado: ' + nm);
-    const gs = (cfg.grupos || []).filter(g => g.itens.includes(nm)), esc = [], op = []; let extra = 0;
+    if (p.est !== null) { pedEst[nm] = (pedEst[nm] || 0) + q; if (pedEst[nm] > p.est) return err('Só restam ' + p.est + ' de ' + nm + '.'); }
+    const gs = gruposDe(cfg).filter(g => g.itens.includes(nm)), esc = [], op = []; let extra = 0;
     const pedidas = Array.isArray(i.op) ? i.op : [];
     for (const g of gs) {
       const sel = pedidas.find(x => x && String(x.g) === g.id), nomes = sel && Array.isArray(sel.o) ? [...new Set(sel.o.map(v => str(v, 40)))] : [];
@@ -370,6 +420,14 @@ async function criarPedido(env, req) {
   const dados = { nome, tel, rua, num, comp, bairro, cep: dig(b.cep).slice(0, 8), dist, dest, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', pts: ptsGasto, hist: [['novo', now]] };
   const r = await env.DB.prepare('INSERT INTO pedidos(t,tel,status,modo,total,dados) VALUES(?,?,?,?,?,?)').bind(now, tel, 'novo', modo, total, JSON.stringify(dados)).run();
   const n = 1000 + r.meta.last_row_id;
+  if (Object.keys(pedEst).length) {
+    const c2 = await getCfg(env); let mudou = false;
+    for (const nm of Object.keys(pedEst)) {
+      const nv = (c2.novos || []).find(x => x.nome === nm), o = nv || c2.itens[nm];
+      if (o && typeof o.est === 'number') { o.est = Math.max(0, o.est - pedEst[nm]); if (!nv) c2.itens[nm] = o; mudou = true; }
+    }
+    if (mudou) await saveCfg(env, c2);
+  }
   await falhou(env, 'ped:' + ip(req), 3600000); // conta pedidos por IP (limite 30/h)
   if (cli) {
     const ant = await env.DB.prepare('SELECT end_json FROM clientes WHERE tel=?').bind(cli.s).first();
@@ -527,9 +585,17 @@ Esc.prototype = {
 const quebra = (s, n) => { const out = []; let cur = ''; for (const p of String(s).split(/\s+/)) { if (!p) continue; if ((cur + ' ' + p).trim().length > n) { if (cur) out.push(cur); cur = p; while (cur.length > n) { out.push(cur.slice(0, n)); cur = cur.slice(n); } } else cur = (cur + ' ' + p).trim(); } if (cur) out.push(cur); return out.length ? out : ['']; };
 const brHora = t => new Date(t - 3 * 3600000).toISOString();
 const R2s = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
-function itensDoSetor(o, s) {
+function itensDoSetor(o, s, cfg) {
+  if (s.modelo === 'itens' && cfg) {
+    const ov = o.itens.filter(i => itemInfo(cfg, i.nome).setor), sem = o.itens.filter(i => !itemInfo(cfg, i.nome).setor);
+    const catN = n => CATEGORIA[n] || (itemInfo(cfg, n).cat || ''), base = itensDoSetor0({ ...o, itens: sem }, s, catN);
+    return [...base, ...ov.filter(i => itemInfo(cfg, i.nome).setor === s.id)];
+  }
+  return itensDoSetor0(o, s);
+}
+function itensDoSetor0(o, s, catN = n => CATEGORIA[n]) {
   const todas = !s.cats || s.cats.length === 0 || s.cats.length >= Object.keys(CAT_NOMES).length || s.modelo !== 'itens';
-  return o.itens.filter(i => todas || !CATEGORIA[i.nome] || s.cats.includes(CATEGORIA[i.nome]));
+  return o.itens.filter(i => todas || !catN(i.nome) || s.cats.includes(catN(i.nome)));
 }
 function cupom(o, s, cfg, link) {
   const e = new Esc(cfg.imp.largura === '58mm' ? 32 : 42), C = e.cols, fw = s.fonte >= 3 ? 2 : 1, fh = s.fonte >= 2 ? 2 : 1;
@@ -550,7 +616,7 @@ function cupom(o, s, cfg, link) {
     if (ent) { for (const l of quebra('End: ' + o.rua + ', ' + o.num + (o.comp ? ' (' + o.comp + ')' : ''), Math.floor(C / 1))) e.bold(1).size(1, 2).ln(l).size(1, 1).bold(0); e.ln('Bairro: ' + (o.bairro || '')); }
   }
   e.sep('-');
-  const itens = itensDoSetor(o, s), cc = Math.floor(C / fw), mostra$ = s.valores && s.modelo !== 'entrega';
+  const itens = itensDoSetor(o, s, cfg), cc = Math.floor(C / fw), mostra$ = s.valores && s.modelo !== 'entrega';
   for (const i of itens) {
     const pr = mostra$ ? R2s(i.q * i.preco) : '', ls = quebra(i.q + 'x ' + i.nome, cc - (pr ? pr.length + 1 : 0));
     e.bold(1).size(fw, fh);
@@ -656,7 +722,7 @@ async function printApi(env, req, path, method) {
       for (const s of ativos) {
         if ((o.ps && o.ps[s.id]) || (s.id === 'cozinha' && o.pr)) continue;
         if (s.modelo === 'entrega' && o.modo !== 'entrega') continue;
-        if (!itensDoSetor(o, s).length) continue;
+        if (!itensDoSetor(o, s, cfg).length) continue;
         if (tickets.length >= 8) break;
         const link = await linkEntrega(env, origin, o.n);
         tickets.push({ n: o.n, setor: s.id, vias: s.vias, dest: s.dest, dados: cupom(o, s, cfg, link), texto: s.id === 'cozinha' ? ticketTexto(o, cfg.theme.nome, cols, link) : '' });
@@ -1028,7 +1094,7 @@ async function admin(env, req, path, method) {
     return json({ cfg: novo });
   }
   m = path.match(/^\/admin\/slot\/(\w+)$/);
-  if (m && SLOTS.includes(m[1])) {
+  if (m && slotOk(m[1])) {
     const k = m[1];
     if (method === 'PUT') {
       let b; try { b = await req.json(); } catch (e) { return err('Dados inválidos.'); }
@@ -1109,7 +1175,7 @@ async function api(env0, req) {
     if (path === '/staff/entrar' && method === 'POST') return staffEntrar(env, req);
     if (path.startsWith('/admin/')) return admin(env, req, path, method);
     m = path.match(/^\/slot\/(\w+)$/);
-    if (m && SLOTS.includes(m[1]) && method === 'GET') return slot(env, m[1]);
+    if (m && slotOk(m[1]) && method === 'GET') return slot(env, m[1]);
     return err('Rota não encontrada.', 404);
   } catch (e) {
     return err('Erro interno: ' + (e && e.message ? e.message : e), 500);
