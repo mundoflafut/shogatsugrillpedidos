@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OHA Fusion Cuisine</title>
+<link rel="icon" type="image/jpeg" href="/api/app-icon.jpg"><link rel="apple-touch-icon" href="/api/app-icon.jpg"><link rel="manifest" href="/api/manifest.webmanifest"><meta name="theme-color" content="#080808"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OHA">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#D6B46A;--gold2:#98733B;--gold3:#F1D99A;--champ:#DCC99F;--card:#201D19;--panel:#171513;--line:#3a3227;--muted:#AAA49A;--txt:#F5F1E8;--bg:#080808;--acc:#2a2318;--acc2:#171410;--err:#C94343;--okc:#559B70;--r:14px;--sh:0 4px 14px #0008;--gold-g:linear-gradient(135deg,#F1D99A,#D6B46A 48%,#98733B)}
@@ -240,7 +241,7 @@ body.op #app,body.op #kds{display:none}#opx{display:none;position:fixed;inset:0;
 <div class="sec sum" id="chksum"></div><div style="padding:0 14px"><button class="go full" onclick="finish()">Confirmar pedido</button></div></div>
 
 <div class="scr" id="mot"><div class="bar"><i></i><b>🏍 Entregas</b><i onclick="motSair()" title="Sair">⎋</i></div><div id="motbody"></div></div>
-<div class="scr" id="pnl"><div class="bar"><i onclick="go('home')">‹</i><b>Painel</b><i></i></div><div class="ptabs" id="ptabs"></div><div id="pnlbody"></div></div>
+<div class="scr" id="pnl"><div class="bar"><i onclick="go('home')">‹</i><b style="display:flex;align-items:center;gap:8px;justify-content:center"><img src="/api/app-icon.jpg" alt="" style="width:26px;height:26px;border-radius:7px">Painel</b><i></i></div><div class="ptabs" id="ptabs"></div><div id="pnlbody"></div></div>
 <div class="scr" id="done"><div class="ok"><div class="big">✅</div><h2>Pedido recebido!</h2><div class="sec" id="trk" style="text-align:left"></div><div id="dn" style="color:var(--muted);font-size:14px;line-height:1.6"></div><div class="sec sum" id="dsum" style="margin:16px 0;text-align:left"></div><button class="go full" onclick="reset()">Novo pedido</button></div></div>
 
 <div class="fin" id="fin"><span class="cb" onclick="go('cart')" style="font-size:24px">🛒<u class="cn">0</u></span><div><small>Total:</small><b class="tt">R$ 0,00</b></div><button class="go" onclick="go('cart')">Ver pedido</button></div>
@@ -419,7 +420,7 @@ function lum(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;retur
 function applyTheme(){const r=document.documentElement.style;r.setProperty('--gold',TH.gold);r.setProperty('--gold2',TH.gold2);r.setProperty('--bg',TH.bg);r.setProperty('--card',TH.card);r.setProperty('--acc',TH.acc);r.setProperty('--acc2',TH.acc);
 r.setProperty('--line','color-mix(in srgb,'+TH.gold+' 20%,'+TH.bg+')');r.setProperty('--on',lum(TH.gold)>.45?'#1a1203':'#fff');
 document.querySelectorAll('#brand1').forEach(e=>e.innerHTML=TH.nome.replace(' ','<br>'));
-const li=$('logoimg');li.src=TH.logo||OHA_LOGO;li.alt=TH.nome;
+const li=$('logoimg');li.src=TH.logo||'/api/app-icon.jpg';if(!TH.logo){li.style.borderRadius='18px';li.style.height='84px'}else{li.style.borderRadius='';li.style.height='56px'}li.alt=TH.nome;
 document.title=TH.nome}
 let _tt=null;function saveTheme(){applyTheme();if(!ADM)return;clearTimeout(_tt);_tt=setTimeout(()=>{CFG.theme={nome:TH.nome,gold:TH.gold,gold2:TH.gold2,bg:TH.bg,card:TH.card,acc:TH.acc};saveCfgNow()},700)}
 function openCfg(){const sh=$('sh'),b=$('sheet');det=null;sh.classList.add('on');
@@ -1257,7 +1258,7 @@ async function motLoad(){if(!MT)return motLogin();if(cur()!='mot')go('mot');if(_
  }finally{_mb=false}}
 setInterval(()=>{if(!document.hidden&&cur()=='mot'&&MT&&!(MD&&DMAP&&false))motLoad()},MD?9000:6000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur()=='mot'&&MT){motLoad();try{if(navigator.wakeLock&&GW!==null)navigator.wakeLock.request('screen').then(w=>{WL=w}).catch(()=>{})}catch(e){}}});
-applyCfg();loadPublic();if(/[?&](entregador|e=\d|moto=)/.test(location.search)){const mf=document.createElement('link');mf.rel='manifest';mf.href='/entregador.webmanifest';document.head.appendChild(mf);document.title='Entregas · OHA Fusion Cuisine';const MQ=(location.search.match(/[?&]moto=(\w+)/)||[])[1];if(MQ){history.replaceState(null,'','/?entregador');api('/moto/entrar',{m:'POST',b:{codigo:MQ}}).then(x=>{if(x.ok&&x.d.token){MT=x.d.token;LS.set('grill_mot',MT);motLoad()}else{motLogin();setTimeout(()=>{const m=$('mo-m');if(m)m.textContent=(x.d&&x.d.erro)||'QR inválido ou vencido.'},400)}})}else MT?motLoad():motLogin()}if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
+applyCfg();loadPublic();if(/[?&](entregador|e=\d|moto=)/.test(location.search)){const mf=document.createElement('link');mf.rel='manifest';mf.href='/api/entregador.webmanifest';document.head.appendChild(mf);document.title='Entregas · OHA Fusion Cuisine';const MQ=(location.search.match(/[?&]moto=(\w+)/)||[])[1];if(MQ){history.replaceState(null,'','/?entregador');api('/moto/entrar',{m:'POST',b:{codigo:MQ}}).then(x=>{if(x.ok&&x.d.token){MT=x.d.token;LS.set('grill_mot',MT);motLoad()}else{motLogin();setTimeout(()=>{const m=$('mo-m');if(m)m.textContent=(x.d&&x.d.erro)||'QR inválido ou vencido.'},400)}})}else MT?motLoad():motLogin()}if(ADM)admIn(ADM).then(ok=>{if(ok){document.body.classList.add('adm');if(PROV)forcarPin()}});
 
 /* ---- entrada da equipe por QR/link (/?convite=CODIGO) ---- */
 (function(){const m=location.search.match(/[?&]convite=(\w+)/);if(!m)return;
