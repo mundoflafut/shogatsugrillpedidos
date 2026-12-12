@@ -45,6 +45,7 @@ const DEFAULT_CFG = {
   fidel: { ativo: true, resgates: [{ pts: 100, desc: 10 }, { pts: 200, desc: 25 }] },
   whats: '',
   theme: { v: 2, nome: 'OHA FUSION CUISINE', gold: '#D6B46A', gold2: '#98733B', bg: '#080808', card: '#201D19', acc: '#2a2318' },
+  catn: { b: '', m: '', r: '' },
   splash: { on: false, modo: 'fotos', dur: 6, efeito: 'zoom', fotos: [], texto: '' },
   sv: {}
 };
@@ -134,7 +135,7 @@ async function getCfg(env) {
   return { ...DEFAULT_CFG, ...c, ent: { ...DEFAULT_CFG.ent, ...(c.ent || {}) }, camp: { ...DEFAULT_CFG.camp, ...(c.camp || {}) }, disp: { ...DEFAULT_CFG.disp, ...(c.disp || {}) }, fidel: { ...DEFAULT_CFG.fidel, ...(c.fidel || {}) }, theme: (c.theme && c.theme.v >= 2) ? { ...DEFAULT_CFG.theme, ...c.theme } : { ...DEFAULT_CFG.theme }, imp: impComSetores({ ...DEFAULT_CFG.imp, ...(c.imp || {}) }), msgs: { ...DEFAULT_CFG.msgs, ...(c.msgs || {}) } };
 }
 function cfgPublica(c) {
-  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: Object.fromEntries(Object.entries(c.itens).map(([k, v]) => { const { custo, ...r } = v; return [k, r]; })), novos: (c.novos || []).map(({ custo, ...r }) => r), grupos: c.grupos, theme: c.theme, splash: c.splash, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
+  return { aberto: c.aberto, horario: c.horario, min: c.min, taxa: c.taxa, tempo: c.tempo, bairros: c.bairros, itens: Object.fromEntries(Object.entries(c.itens).map(([k, v]) => { const { custo, ...r } = v; return [k, r]; })), novos: (c.novos || []).map(({ custo, ...r }) => r), grupos: c.grupos, theme: c.theme, splash: c.splash, catn: c.catn, sv: c.sv, ent: { modo: c.ent.modo, gratis: c.ent.gratis, raio: c.ent.kmFaixas.length ? Math.max(...c.ent.kmFaixas.map(f => f.ate)) : 0, temLoja: !!(c.ent.lat && c.ent.lng) }, camp: c.camp.ativo ? c.camp : { ativo: false }, fidel: c.fidel, whats: c.whats };
 }
 const MODELOS = ['itens', 'completo', 'entrega'];
 function setoresPadrao(imp) {
@@ -270,6 +271,7 @@ function limparCfg(b, atual) {
     o.itens = it;
   }
   if ('novos' in b) o.novos = limparNovos(b.novos);
+  if (b.catn && typeof b.catn === 'object') o.catn = { b: str(b.catn.b, 24), m: str(b.catn.m, 24), r: str(b.catn.r, 24) };
   if ('splash' in b) o.splash = limparSplash(b.splash, atual.splash);
   if (b.theme && typeof b.theme === 'object') {
     const cor = (v, d) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : d), t = atual.theme;
