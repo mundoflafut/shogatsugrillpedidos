@@ -23,7 +23,7 @@ const CATALOGO = {
 const CATEGORIA = {"X-Burguer Especial":"b","X-Bacon Supremo":"b","X-Egg Cheddar":"b","Double Burger":"b","Bacon & Cheddar Fries":"b","Smash Duplo":"b","Espaguete à Carbonara":"m","Penne ao Molho Branco":"m","Fettuccine à Bolonhesa":"m","Lasanha à Bolonhesa":"m","Penne ao Pesto":"m","Spaghetti ao Pomodoro":"m","Penne all'Arrabbiata":"m","Risoto de Parmesão":"r","Risoto de Cogumelos":"r","Risoto de Camarão":"r","Risoto de Frango":"r","Risoto de Limão Siciliano":"r"};
 
 const DEFAULT_CFG = {
-  aberto: true, horario: '18:00 às 23:30', min: 25, taxa: 8, tempo: '40 a 55 min',
+  aberto: true, aceiteAuto: false, horario: '18:00 às 23:30', min: 25, taxa: 8, tempo: '40 a 55 min',
   bairros: { 'Centro': 5, 'Costazul': 8, 'Jardim Primavera': 10, 'Outro bairro (até 6 km)': 12 },
   cupons: [{ cod: 'GRILL10', tipo: '%', val: 10 }, { cod: 'FRETE5', tipo: 'R$', val: 5 }],
   msgs: {
@@ -51,7 +51,7 @@ const DEFAULT_CFG = {
 };
 const STATUS = ['novo', 'aceito', 'preparo', 'pronto', 'saiu', 'entregue', 'retirado', 'cancelado'];
 const PAGAMENTOS = ['PIX', 'Crédito', 'Débito', 'Dinheiro'];
-const SLOTS = ['massas', 'risotos', 'logo'];
+const SLOTS = ['massas', 'risotos', 'logo', 'burger', 'herob', 'herom', 'oferta'];
 const enc = new TextEncoder();
 
 /* ---------- utilidades ---------- */
@@ -229,6 +229,7 @@ function limparCfg(b, atual) {
   const n = (v, d) => (Number.isFinite(+v) && +v >= 0 && +v < 100000 ? +v : d);
   const o = { ...atual };
   if ('aberto' in b) o.aberto = !!b.aberto;
+  if ('aceiteAuto' in b) o.aceiteAuto = !!b.aceiteAuto;
   if ('horario' in b) o.horario = str(b.horario, 60);
   if ('min' in b) o.min = n(b.min, atual.min);
   if ('taxa' in b) o.taxa = n(b.taxa, atual.taxa);
@@ -430,8 +431,8 @@ async function criarPedido(env, req) {
     const u = await env.DB.prepare('UPDATE clientes SET pontos=pontos-? WHERE tel=? AND pontos>=?').bind(ptsGasto, cli.s, ptsGasto).run();
     if (!u.meta.changes) return err('Pontos insuficientes.');
   }
-  const dados = { nome, tel, rua, num, comp, bairro, cep: dig(b.cep).slice(0, 8), dist, dest, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', pts: ptsGasto, hist: [['novo', now]] };
-  const r = await env.DB.prepare('INSERT INTO pedidos(t,tel,status,modo,total,dados) VALUES(?,?,?,?,?,?)').bind(now, tel, 'novo', modo, total, JSON.stringify(dados)).run();
+  const dados = { nome, tel, rua, num, comp, bairro, cep: dig(b.cep).slice(0, 8), dist, dest, pg, troco: pg === 'Dinheiro' ? str(b.troco, 12) : '', obs: str(b.obs, 300), itens, sub, fee, desc, cup: cup ? cup.cod : '', pts: ptsGasto, hist: cfg.aceiteAuto ? [['novo', now], ['aceito', now]] : [['novo', now]] };
+  const r = await env.DB.prepare('INSERT INTO pedidos(t,tel,status,modo,total,dados) VALUES(?,?,?,?,?,?)').bind(now, tel, cfg.aceiteAuto ? 'aceito' : 'novo', modo, total, JSON.stringify(dados)).run();
   const n = 1000 + r.meta.last_row_id;
   if (Object.keys(pedEst).length) {
     const c2 = await getCfg(env); let mudou = false;
@@ -452,7 +453,7 @@ async function criarPedido(env, req) {
     }
     await env.DB.prepare('UPDATE clientes SET pontos=pontos+?, end_json=? WHERE tel=?').bind(Math.floor(total), JSON.stringify(end), cli.s).run();
   }
-  return json({ n, total, sub, fee, desc, status: 'novo' });
+  return json({ n, total, sub, fee, desc, status: cfg.aceiteAuto ? 'aceito' : 'novo' });
 }
 
 async function pedidoDoCliente(env, req, n) {
@@ -610,6 +611,11 @@ function itensDoSetor0(o, s, catN = n => CATEGORIA[n]) {
   const todas = !s.cats || s.cats.length === 0 || s.cats.length >= Object.keys(CAT_NOMES).length || s.modelo !== 'itens';
   return o.itens.filter(i => todas || !catN(i.nome) || s.cats.includes(catN(i.nome)));
 }
+function gpsUrl(o) {
+  const d = o.dest, ok = d && Number.isFinite(+d.lat) && Number.isFinite(+d.lng) && (+d.lat || +d.lng);
+  const q = ok ? (+d.lat) + ',' + (+d.lng) : [o.rua, o.num, o.bairro].filter(Boolean).join(', ');
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(q);
+}
 function cupom(o, s, cfg, link) {
   const e = new Esc(cfg.imp.largura === '58mm' ? 32 : 42), C = e.cols, fw = s.fonte >= 3 ? 2 : 1, fh = s.fonte >= 2 ? 2 : 1;
   const par = (a, b, wd = 1) => { const cc = Math.floor(C / wd); return a + ' '.repeat(Math.max(1, cc - a.length - String(b).length)) + b; };
@@ -646,6 +652,7 @@ function cupom(o, s, cfg, link) {
     e.bold(1).size(1, 2).ln('Pgto: ' + o.pg + (o.pg === 'Dinheiro' && o.troco ? ' (troco p/ ' + o.troco + ')' : '')).size(1, 1).bold(0);
   }
   if (link && ent && s.modelo === 'entrega') { e.al(1).sep('-').ln('ENTREGADOR: escaneie o QR').rawStr(qrEscPos(link)).ln(link); }
+  if (ent && s.modelo === 'entrega') { const gps = gpsUrl(o); e.al(1).sep('-').bold(1).ln('ABRIR GPS: escaneie o QR').bold(0).rawStr(qrEscPos(gps)).ln((o.rua || '') + ', ' + (o.num || '') + ' - ' + (o.bairro || '')); }
   e.al(1).sep('=').ln('Impresso ' + brHora(Date.now()).slice(8, 10) + '/' + brHora(Date.now()).slice(5, 7) + ' ' + brHora(Date.now()).slice(11, 16)).cut();
   return e.b64();
 }
@@ -940,7 +947,7 @@ function podeStaff(papel, path, method, body) {
   if (papel === 'admin') return !(path === '/admin/pedidos' && method === 'DELETE');
   if (method === 'GET' && (path === '/admin/pedidos' || path === '/admin/cfg')) return true;
   const mS = path.match(/^\/admin\/pedido\/\d+\/(status|moto|msg|visto|reimprimir|link|previsao)$/);
-  if (!mS) return papel === 'caixa' && method === 'GET' && ['/admin/motos', '/admin/motos/pos', '/admin/relatorio', '/admin/print/descobertas'].includes(path) || (papel === 'caixa' && method === 'POST' && ['/admin/print/teste', '/admin/print/fechamento'].includes(path));
+  if (!mS) return papel === 'caixa' && method === 'GET' && ['/admin/motos', '/admin/motos/pos', '/admin/relatorio', '/admin/print/descobertas'].includes(path) || (papel === 'caixa' && method === 'POST' && ['/admin/print/teste', '/admin/print/fechamento', '/admin/aceite-auto'].includes(path));
   const a = mS[1], st = String((body && body.status) || '');
   if (papel === 'caixa') return true;
   if (papel === 'cozinha') return a === 'reimprimir' || a === 'previsao' || (a === 'status' && ['aceito', 'preparo', 'pronto'].includes(st));
@@ -998,6 +1005,11 @@ async function admin(env, req, path, method) {
     await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('apin',?)").bind(h).run();
     return json({ ok: true, token: await signToken(env, { r: 'adm', pv: h.slice(0, 12), e: Date.now() + 12 * 3600000 }) });
   }
+  if (path === '/admin/aceite-auto' && method === 'POST') {
+    let b = {}; try { b = await req.json(); } catch (e) { }
+    const c0 = await getCfg(env); c0.aceiteAuto = !!b.on; await saveCfg(env, c0);
+    return json({ ok: true, aceiteAuto: c0.aceiteAuto });
+  }
   if (path === '/admin/pedidos' && method === 'GET') {
     const desde = Date.now() - 36 * 3600000;
     const url = new URL(req.url), todos = url.searchParams.get('todos') === '1';
@@ -1005,7 +1017,7 @@ async function admin(env, req, path, method) {
       : 'SELECT id,t,status,modo,total,dados FROM pedidos WHERE t>? ORDER BY id DESC LIMIT 200';
     const { results } = await (todos ? env.DB.prepare(q) : env.DB.prepare(q).bind(desde)).all();
     const av = await env.DB.prepare("SELECT v FROM kv WHERE k='agvis'").first(), cf_ = await getCfg(env);
-    return json({ agente: { ativo: !!cf_.imp.agente, vis: av ? +av.v : 0 }, pedidos: await Promise.all(results.map(linha).reverse().map(async o => ({ ...o, k: o.modo === 'entrega' ? await kEntrega(env, o.n) : '' }))), agora: Date.now() });
+    return json({ aceiteAuto: !!cf_.aceiteAuto, setores: (cf_.imp.setores || []).filter(x => x.ativo).map(x => ({ id: x.id, nome: x.nome, modelo: x.modelo })), agente: { ativo: !!cf_.imp.agente, vis: av ? +av.v : 0 }, pedidos: await Promise.all(results.map(linha).reverse().map(async o => ({ ...o, k: o.modo === 'entrega' ? await kEntrega(env, o.n) : '' }))), agora: Date.now() });
   }
   let m = path.match(/^\/admin\/pedido\/(\d+)\/status$/);
   if (m && method === 'POST') {
@@ -1093,7 +1105,7 @@ async function admin(env, req, path, method) {
       else if (b.add !== undefined && Number.isFinite(+b.add) && d.prev) d.prev = Math.min(Date.now() + 480 * 60000, d.prev + Math.round(+b.add) * 60000);
       else return err('Informe os minutos (1 a 480).');
       if (b.imprimir && d.prev) { delete d.pr; delete d.ps; }
-    } else if (mm[2] === 'reimprimir') { delete d.pr; delete d.ps; }
+    } else if (mm[2] === 'reimprimir') { const sid = str(b.setor, 20); if (sid) { if (d.ps) delete d.ps[sid]; if (sid === 'cozinha') delete d.pr; } else { delete d.pr; delete d.ps; } }
     else d.visto = Date.now();
     await salvarDados(env, id, d);
     return json({ ok: true });
