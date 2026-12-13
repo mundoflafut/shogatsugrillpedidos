@@ -18,9 +18,24 @@ const CATALOGO = {
  "Risoto de Cogumelos": 42.9,
  "Risoto de Camarão": 54.9,
  "Risoto de Frango": 38.9,
- "Risoto de Limão Siciliano": 40.9
+ "Risoto de Limão Siciliano": 40.9,
+ "Filé mignon ao molho madeira com risoto de parmesão": 79.9,
+ "Filé mignon ao molho gorgonzola com fettuccine": 79.9,
+ "Filé mignon ao molho de mostarda Dijon com risoto de alho-poró": 79.9,
+ "Filé mignon ao molho de vinho tinto com risoto de funghi": 79.9,
+ "Filé mignon ao molho de quatro queijos com penne": 79.9,
+ "Salmão grelhado ao molho de maracujá com risoto de limão-siciliano": 74.9,
+ "Salmão ao molho de alcaparras com fettuccine na manteiga": 74.9,
+ "Salmão ao molho de camarão com risoto de parmesão": 74.9,
+ "Salmão grelhado ao molho de ervas com risoto de espinafre": 74.9,
+ "Salmão ao molho branco com penne e parmesão": 74.9,
+ "Filé de frango ao molho de mostarda e mel com risoto de parmesão": 69.9,
+ "Frango grelhado ao molho de cogumelos com fettuccine": 69.9,
+ "Frango à parmegiana com risoto de tomate": 69.9,
+ "Frango ao molho de quatro queijos com penne": 69.9,
+ "Frango grelhado ao molho de limão-siciliano com risoto de alho-poró": 69.9
 };
-const CATEGORIA = {"X-Burguer Especial":"b","X-Bacon Supremo":"b","X-Egg Cheddar":"b","Double Burger":"b","Bacon & Cheddar Fries":"b","Smash Duplo":"b","Espaguete à Carbonara":"m","Penne ao Molho Branco":"m","Fettuccine à Bolonhesa":"m","Lasanha à Bolonhesa":"m","Penne ao Pesto":"m","Spaghetti ao Pomodoro":"m","Penne all'Arrabbiata":"m","Risoto de Parmesão":"r","Risoto de Cogumelos":"r","Risoto de Camarão":"r","Risoto de Frango":"r","Risoto de Limão Siciliano":"r"};
+const CATEGORIA = {"X-Burguer Especial":"b","X-Bacon Supremo":"b","X-Egg Cheddar":"b","Double Burger":"b","Bacon & Cheddar Fries":"b","Smash Duplo":"b","Espaguete à Carbonara":"m","Penne ao Molho Branco":"m","Fettuccine à Bolonhesa":"m","Lasanha à Bolonhesa":"m","Penne ao Pesto":"m","Spaghetti ao Pomodoro":"m","Penne all'Arrabbiata":"m","Risoto de Parmesão":"r","Risoto de Cogumelos":"r","Risoto de Camarão":"r","Risoto de Frango":"r","Risoto de Limão Siciliano":"r","Filé mignon ao molho madeira com risoto de parmesão":"g","Filé mignon ao molho gorgonzola com fettuccine":"g","Filé mignon ao molho de mostarda Dijon com risoto de alho-poró":"g","Filé mignon ao molho de vinho tinto com risoto de funghi":"g","Filé mignon ao molho de quatro queijos com penne":"g","Salmão grelhado ao molho de maracujá com risoto de limão-siciliano":"g","Salmão ao molho de alcaparras com fettuccine na manteiga":"g","Salmão ao molho de camarão com risoto de parmesão":"g","Salmão grelhado ao molho de ervas com risoto de espinafre":"g","Salmão ao molho branco com penne e parmesão":"g","Filé de frango ao molho de mostarda e mel com risoto de parmesão":"g","Frango grelhado ao molho de cogumelos com fettuccine":"g","Frango à parmegiana com risoto de tomate":"g","Frango ao molho de quatro queijos com penne":"g","Frango grelhado ao molho de limão-siciliano com risoto de alho-poró":"g"};
 
 const DEFAULT_CFG = {
   aberto: true, aceiteAuto: false, horario: '18:00 às 23:30', min: 25, taxa: 8, tempo: '40 a 55 min',
@@ -139,7 +154,7 @@ function cfgPublica(c) {
 }
 const MODELOS = ['itens', 'completo', 'entrega'];
 function setoresPadrao(imp) {
-  const base = { cats: ['b', 'm', 'r'], vias: 1, ativo: false, dest: { t: 'padrao', nome: '', ip: '', porta: 9100 } };
+  const base = { cats: ['b', 'm', 'r', 'g'], vias: 1, ativo: false, dest: { t: 'padrao', nome: '', ip: '', porta: 9100 } };
   return [
     { ...base, id: 'cozinha', nome: 'Cozinha', modelo: 'itens', valores: false, logo: false, fonte: 2, vias: imp.vias || 1, ativo: true, dest: { t: 'padrao', nome: imp.nome || '', ip: '', porta: 9100 } },
     { ...base, id: 'caixa', nome: 'Caixa', modelo: 'completo', valores: true, logo: true, fonte: 1 },
@@ -155,7 +170,7 @@ function limparSetores(lista, atual) {
     const d = s.dest || {}, ipv = str(d.ip, 45), porta = Math.round(+d.porta);
     out.push({
       id, nome: str(s.nome, 30) || 'Setor', modelo: MODELOS.includes(s.modelo) ? s.modelo : 'itens',
-      cats: (Array.isArray(s.cats) ? s.cats : ['b', 'm', 'r']).filter(c => c in CAT_NOMES),
+      cats: (() => { let c = (Array.isArray(s.cats) ? s.cats : ['b', 'm', 'r', 'g']).filter(c => c in CAT_NOMES); if (c.includes('b') && c.includes('m') && c.includes('r') && !c.includes('g')) c = [...c, 'g']; return c; })(),
       valores: !!s.valores, logo: !!s.logo, fonte: [1, 2, 3].includes(+s.fonte) ? +s.fonte : 2,
       vias: Math.min(5, Math.max(1, parseInt(s.vias) || 1)), ativo: !!s.ativo,
       dest: { t: ['padrao', 'usb', 'rede'].includes(d.t) ? d.t : 'padrao', nome: str(d.nome, 80), ip: /^[\d.]{7,15}$/.test(ipv) ? ipv : '', porta: porta > 0 && porta < 65536 ? porta : 9100 }
@@ -202,7 +217,7 @@ function limparNovos(l) {
   const vistos = new Set(Object.keys(CATALOGO)), out = [];
   for (const v of (Array.isArray(l) ? l : []).slice(0, 150)) {
     const nome = str(v.nome, 60); if (!nome || vistos.has(nome)) continue; vistos.add(nome);
-    out.push({ id: str(v.id, 20).replace(/[^\w]/g, '') || 'n' + out.length, nome, cat: ['b', 'm', 'r'].includes(v.cat) ? v.cat : 'b', ...limparItem(v), preco: (+v.preco > 0 && +v.preco < 10000) ? Math.round(+v.preco * 100) / 100 : 0 });
+    out.push({ id: str(v.id, 20).replace(/[^\w]/g, '') || 'n' + out.length, nome, cat: ['b', 'm', 'r', 'g'].includes(v.cat) ? v.cat : 'b', ...limparItem(v), preco: (+v.preco > 0 && +v.preco < 10000) ? Math.round(+v.preco * 100) / 100 : 0 });
   }
   return out;
 }
@@ -578,7 +593,7 @@ function ticketTexto(o, nome, cols, link) {
   return L.join('\n');
 }
 /* ---------- cupom ESC/POS (estilo iFood/99Food): logo, fontes grandes por setor, fechamento ---------- */
-const CAT_NOMES = { b: 'Hambúrgueres', m: 'Massas', r: 'Risotos' };
+const CAT_NOMES = { b: 'Hambúrgueres', m: 'Massas', r: 'Risotos', g: 'Grelhados' };
 const CP850 = { 'ç': 0x87, 'Ç': 0x80, 'ã': 0xC6, 'Ã': 0xC7, 'õ': 0xE4, 'Õ': 0xE5, 'á': 0xA0, 'Á': 0xB5, 'à': 0x85, 'À': 0xB7, 'â': 0x83, 'Â': 0xB6, 'é': 0x82, 'É': 0x90, 'ê': 0x88, 'Ê': 0xD2, 'í': 0xA1, 'Í': 0xD6, 'ó': 0xA2, 'Ó': 0xE0, 'ô': 0x93, 'Ô': 0xE2, 'ú': 0xA3, 'Ú': 0xE9, 'ü': 0x81, 'Ü': 0x9A, 'ñ': 0xA4, 'Ñ': 0xA5, 'º': 0xA7, 'ª': 0xA6, '°': 0xF8, '×': 0x78, '•': 0x2A, '–': 0x2D, '—': 0x2D, '’': 0x27, '“': 0x22, '”': 0x22 };
 function Esc(cols) { this.b = []; this.cols = cols; }
 Esc.prototype = {
